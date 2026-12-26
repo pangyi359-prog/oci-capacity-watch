@@ -67,7 +67,7 @@ def cap(a="OUT_OF_HOST_CAPACITY", b="AVAILABLE", a_count=None, b_count=2):
 
 
 def fake(spec):
-    base = dict(is_classic_subscription=True, service_name="CLOUDCM", classic_subscription_id="test-only", compartment_id=spec["tenancy"],
+    base = dict(entity_version="V1", is_classic_subscription=True, service_name="CLOUDCM", classic_subscription_id="test-only", compartment_id=spec["tenancy"],
         lifecycle_state="ACTIVE", start_date=dt.datetime.now(g.UTC)-dt.timedelta(days=1),
         end_date=dt.datetime.now(g.UTC)+dt.timedelta(days=1))
     account = NS(**base,id="a",payment_model="FREE_TRIAL")
@@ -126,6 +126,7 @@ class OneShot(unittest.TestCase):
         self.assertTrue(self.slot.marker.is_file())
         return response(NS(id=example("instance"),compartment_id=body.compartment_id,availability_domain=body.availability_domain,
                            display_name=body.display_name, fault_domain=body.fault_domain,
+                           lifecycle_state="PROVISIONING",image_id=body.source_details.image_id,
                            shape=body.shape,shape_config=body.shape_config,freeform_tags=body.freeform_tags))
 
     def execute(self,send=None,approve=None):
@@ -509,8 +510,116 @@ class OneShot(unittest.TestCase):
         self.calls.clear()
         self.stop("held")
 
+
+    def reject_receipt(self, change):
+        def wrapper(*args):
+            receipt = self.send(*args)
+            change(receipt)
+            return receipt
+        self.assertEqual(self.execute(send=wrapper),{"state":"unknown"})
+        self.assertTrue(self.slot.marker.is_file())
+        self.assertFalse(self.slot.receipt.exists())
+        self.assertEqual(len(self.calls),1)
+        self.calls.clear()
+        self.slot = action.Slot(self.base/"test-slot")
+        self.stop("held")
+
+    def test_no_request_evidence_for_blank_id(self):
+        self.reject_receipt(lambda res:res.headers.update({"opc-request-id":"  "}))
+
+    def test_no_request_evidence_for_missing_id(self):
+        self.reject_receipt(lambda res:res.headers.clear())
+
+    def test_no_request_evidence_for_non_string_id(self):
+        self.reject_receipt(lambda res:res.headers.update({"opc-request-id":123}))
+
+    def test_no_request_evidence_for_oversize_id(self):
+        self.reject_receipt(lambda res:res.headers.update({"opc-request-id":"A"*301}))
+
+    def test_no_request_evidence_for_control_character(self):
+        self.reject_receipt(lambda res:res.headers.update({"opc-request-id":"id\nend"}))
+
+    def test_no_request_evidence_for_reused_capacity_id(self):
+        self.reject_receipt(lambda res:res.headers.update({"opc-request-id":self.fresh["capacity"]["request_id"]}))
+
+    def test_unexpected_launch_shape_type(self):
+        self.reject_receipt(lambda res:setattr(res.data.shape_config,"_ocpus",True))
+
+    def test_unexpected_image_returned(self):
+        self.reject_receipt(lambda res:setattr(res.data,"image_id","another"))
+
+    def test_terminal_returned_in_launch_result(self):
+        self.reject_receipt(lambda res:setattr(res.data,"lifecycle_state","TERMINATED"))
+
+    def test_subscription_version_missing(self):
+        self.env.assigned.entity_version = None
+        self.stop("billing")
+
+    def test_subscription_version_disagrees_with_data(self):
+        self.env.account.entity_version = "V2"
+        self.stop("billing")
+
+    def test_subscription_identifiers_blank(self):
+        self.env.account.classic_subscription_id = self.env.assigned.classic_subscription_id = "  "
+        self.stop("billing")
+
+    def test_bad_request_evidence_during_preflight(self):
+        self.env.compute.list_instances = lambda *a:NS(data=[],headers={"opc-request-id":7},status=200)
+        self.stop("incomplete")
+
+    def test_bad_request_evidence_during_refresh(self):
+        self.fresh["capacity"]["request_id"]="issue\tboundary"
+        self.stop("incomplete")
+
+    def test_sdk_does_not_accept_blank_request_identity(self):
+        with ExitStack() as stack:
+            local=self.official(stack,2)
+            actual=local.handle
+            def receive(req,**kw):
+                raw=actual(req,**kw)
+                if req.method=="POST" and req.url.endswith("/instances"):
+                    raw.headers["opc-request-id"]="  "
+                return raw
+            local.handle=receive
+            self.assertEqual(action.run(self.q,self.approve)["state"],"unknown")
+            self.assertEqual(len(local.launch),1)
+            self.assertFalse((self.base/"OCI Capacity Watch"/"once"/"receipt.json").exists())
+            with self.assertRaisesRegex(g.Hold,"held"):
+                action.run(self.q,self.approve)
+            self.assertEqual(len(local.launch),1)
+
+
+    def test_receipt_image_available_only_in_source(self):
+        def alternate(*args):
+            resp = self.send(*args)
+            resp.data.image_id=None
+            resp.data.source_details=NS(source_type="image",image_id=self.spec["image"])
+            return resp
+        self.assertEqual(self.execute(send=alternate)["state"],"accepted")
+        self.assertEqual(len(self.calls),1)
+
+    def test_contradictory_source_details(self):
+        self.reject_receipt(lambda res:setattr(res.data,"source_details",NS(source_type="image",image_id="other")))
+
+    def test_missing_both_image_references(self):
+        self.reject_receipt(lambda res:setattr(res.data,"image_id",None))
+
+    def test_combined_header_values(self):
+        self.reject_receipt(lambda res:res.headers.update({"opc-request-id":"abc,def"}))
+
+    def test_reused_trigger_request_identity(self):
+        self.reject_receipt(lambda res:res.headers.update({"opc-request-id":"trigger"}))
+
+    def test_realistic_segmented_identity(self):
+        def send(*args):
+            resp=self.send(*args)
+            resp.headers["opc-request-id"]="EXAMPLE."+("1"*32)+"/"+("A"*32)+"/"+("B"*32)
+            return resp
+        self.assertEqual(self.execute(send=send)["state"],"accepted")
+        self.assertEqual(len(self.calls),1)
+
 if __name__ == "__main__":
     suite=unittest.defaultTestLoader.loadTestsFromModule(sys.modules[__name__])
     result=unittest.TextTestRunner(verbosity=2).run(suite)
     print("PROVISION",result.testsRun,"SKIP",len(result.skipped),"PROHIBITED",attempts)
-    sys.exit(0 if result.wasSuccessful() and not attempts and not result.skipped and result.testsRun==54 else 1)
+    sys.exit(0 if result.wasSuccessful() and not attempts and not result.skipped and result.testsRun==75 else 1)

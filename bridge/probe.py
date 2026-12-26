@@ -21,6 +21,11 @@ def require(value, code="invalid"):
         raise Reject(code)
 
 
+def request_id(value):
+    """One opaque HTTP identifier, never blank, repeated or folded header values."""
+    return type(value) is str and re.fullmatch(r"[!-~]{1,300}", value) is not None and "," not in value
+
+
 def validate(q):
     require(type(q) is dict and q.get("version") == 1)
     require(re.fullmatch("[0-9a-f]{32}", q["nonce"]))
@@ -65,7 +70,7 @@ def project(q, cfg, response):
     report_time = data.time_created
     require(isinstance(report_time, dt.datetime) and report_time.utcoffset() is not None)
     ident = response.headers.get("opc-request-id")
-    require(isinstance(ident, str) and 0 < len(ident.strip()) <= 300)
+    require(request_id(ident))
     require(isinstance(data.shape_availabilities, list) and len(data.shape_availabilities) <= 2)
     table = {"FORMAL": [], "TEMP": []}
     for row in data.shape_availabilities:

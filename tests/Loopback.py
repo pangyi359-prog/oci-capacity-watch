@@ -108,6 +108,8 @@ class LocalResponses:
             data = {k:body[k] for k in ("availabilityDomain","compartmentId","displayName","shape","shapeConfig","freeformTags")}
             data["id"] = "ocid1.instance.oc1.ap-osaka-1."+"z"*32
             data["faultDomain"] = body.get("faultDomain") or "FAULT-DOMAIN-1"
+            data["imageId"] = body["sourceDetails"]["imageId"]
+            data["lifecycleState"] = "PROVISIONING"
         if data is None:
             raise AssertionError("unknown SDK method " + method + " " + op)
         ans = oci.base_client.requests.Response()

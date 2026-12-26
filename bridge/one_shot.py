@@ -63,7 +63,7 @@ def select(report, spec):
     require(report["region"] == grant.REGION and report["domain"] == spec["domain"] and report["fd"] == spec["fd"]
             and (report["primary"], report["secondary"]) == tuple(map(probe.target_key, grant.TARGETS)), "scope")
     cap = report["capacity"]
-    require(type(cap["request_id"]) is str and cap["request_id"].strip(), "incomplete")
+    require(probe.request_id(cap.get("request_id")), "incomplete")
     states = []
     for role in ("FORMAL", "TEMP"):
         rows = cap["rows"].get(role)
@@ -120,6 +120,28 @@ def guarded_send(client, sdk, body, token, final_check):
     response = client.launch_instance(body, opc_retry_token=token, retry_strategy=sdk.retry.NoneRetryStrategy())
     require(sent, "unknown")
     return response
+
+
+def verified_receipt(receipt, spec, claim, ram, trigger, observed):
+    """A reserved slot is terminal. Only a correlated response can add the accepted receipt."""
+    rid = receipt.headers.get("opc-request-id")
+    require(receipt.status in (200, 201, 202) and probe.request_id(rid), "unknown")
+    require(digest(("report|" + rid).encode()) not in (trigger, observed), "unknown")
+    obj = receipt.data
+    require(grant.ocid(obj.id, "instance") and obj.compartment_id == spec["tenancy"]
+            and obj.availability_domain == spec["domain"] and obj.shape == grant.SHAPE
+            and obj.display_name == spec["name"] and (not spec["fd"] or obj.fault_domain == spec["fd"])
+            and obj.lifecycle_state in ("PROVISIONING", "STARTING", "RUNNING")
+            and type(obj.shape_config.ocpus) in (int, float) and obj.shape_config.ocpus == 1
+            and type(obj.shape_config.memory_in_gbs) in (int, float) and obj.shape_config.memory_in_gbs == ram
+            and obj.freeform_tags.get("ocw-order") == claim["id"], "unknown")
+    # Image can be returned directly, under sourceDetails, or both. All supplied references must agree.
+    source = getattr(obj, "source_details", None)
+    image = getattr(obj, "image_id", None)
+    if source is not None:
+        require(source.source_type == "image" and source.image_id == spec["image"], "unknown")
+    require((image is None and source is not None) or image == spec["image"], "unknown")
+    return digest(obj.id.encode()), digest(rid.encode())
 
 
 def binding(q, cfg, spec):
@@ -190,16 +212,9 @@ def dispatch(q, sdk, cfg, slot, authorize, *, client_factory=None, send=None):
     slot.reserve(marker)
     try:
         receipt = (send or guarded_send)(clients.compute, sdk, body, token, final_check)
-        obj = receipt.data
-        require(receipt.status in (200, 201, 202) and receipt.headers.get("opc-request-id") and
-                obj.display_name == spec["name"] and (not spec["fd"] or obj.fault_domain == spec["fd"]) and
-                grant.ocid(obj.id, "instance") and obj.compartment_id == spec["tenancy"]
-                and obj.availability_domain == spec["domain"] and obj.shape == grant.SHAPE and
-                obj.shape_config.ocpus == 1 and obj.shape_config.memory_in_gbs == ram and
-                obj.freeform_tags.get("ocw-order") == claim["id"], "unknown")
-        identity = digest(obj.id.encode())
+        identity, request = verified_receipt(receipt, spec, claim, ram, q["trigger"], req_hash)
         slot.acknowledge(dict(version=1, marker=digest(canonical(marker)), state="accepted", at=int(time.time()),
-                              instance=identity, request=digest(receipt.headers["opc-request-id"].encode())))
+                              instance=identity, request=request))
         return dict(state="accepted", ram=ram, resource=identity[:12])
     except Exception:
         return dict(state="unknown")

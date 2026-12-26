@@ -5,10 +5,11 @@ import re
 import time
 
 from grant import Hold, require, REGION, SHAPE, UTC
+from probe import request_id
 
 
 def checked(response):
-    require(bool(str(response.headers.get("opc-request-id") or "").strip()), "incomplete")
+    require(request_id(response.headers.get("opc-request-id")), "incomplete")
     require(response.status == 200 and response.data is not None, "incomplete")
     return response.data
 
@@ -37,7 +38,8 @@ def pages(method, *args, **params):
 def ordered_subscription(s, now, expires):
     # Paid plans, opaque SKUs, expired promotions and contradictory responses cannot authorize a purchase.
     start, end = getattr(s, "start_date", None), getattr(s, "end_date", None)
-    require(getattr(s, "is_classic_subscription", None) is True and s.lifecycle_state == "ACTIVE" and s.service_name == "CLOUDCM", "billing")
+    require(getattr(s, "entity_version", None) == "V1" and getattr(s, "is_classic_subscription", None) is True
+            and s.lifecycle_state == "ACTIVE" and s.service_name == "CLOUDCM", "billing")
     require(isinstance(start, dt.datetime) and isinstance(end, dt.datetime)
             and start.utcoffset() is not None and end.utcoffset() is not None
             and start.timestamp() <= now < expires <= end.timestamp(), "billing")
@@ -50,8 +52,9 @@ def check_account(client, tenant, expires):
     owner, assignment = owned[0], assigned[0]
     for s in (owner, assignment):
         ordered_subscription(s, time.time(), expires)
-        require(s.compartment_id == tenant and type(s.id) is str and s.id, "billing")
-    require(owner.payment_model == "FREE_TRIAL" and bool(owner.classic_subscription_id)
+        require(s.compartment_id == tenant and type(s.id) is str and s.id.strip()
+                and type(s.classic_subscription_id) is str and s.classic_subscription_id.strip(), "billing")
+    require(owner.payment_model == "FREE_TRIAL"
             and owner.classic_subscription_id == assignment.classic_subscription_id
             and owner.start_date == assignment.start_date and owner.end_date == assignment.end_date, "billing")
     # A zero credit balance, quota, or FREE_TRIAL marker alone is not proof.
