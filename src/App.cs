@@ -13,8 +13,8 @@ using Forms=System.Windows.Forms;
 [assembly:AssemblyTitle("OCI Capacity Watch")]
 [assembly:AssemblyProduct("OCI Capacity Watch")]
 [assembly:AssemblyCopyright("OCI Capacity Watch contributors")]
-[assembly:AssemblyVersion("0.1.0.0")]
-[assembly:AssemblyFileVersion("0.1.0.0")]
+[assembly:AssemblyVersion("0.2.0.0")]
+[assembly:AssemblyFileVersion("0.2.0.0")]
 
 namespace CapacityWatch {
     internal static class Program {
@@ -26,7 +26,7 @@ namespace CapacityWatch {
                     return 2;
                 }
                 string path=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                    "OCI Capacity Watch","v1");
+                    "OCI Capacity Watch","v2");
                 var storage=new LocalStore(path);
                 FileStream lease;
                 try {lease=storage.Lease();}

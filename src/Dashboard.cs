@@ -21,8 +21,8 @@ namespace CapacityWatch {
         readonly Delivery delivery=new Delivery();
         readonly bool testing;
         readonly Action<string,string,bool> notificationObserver;
-        readonly string[] titles={"监控概览","巡检记录","库存提醒","连接设置","使用指南"};
-        readonly Button[] nav=new Button[5];
+        readonly string[] titles={"监控概览","巡检记录","库存提醒","连接设置","使用指南","自动创建"};
+        readonly Button[] nav=new Button[6];
         readonly Button[] modeButtons=new Button[3];
         readonly string[] modes={Modes.Demo,Modes.Local,Modes.Cloud};
         int page,editMode;bool suppress,approved,closing;
@@ -68,6 +68,9 @@ namespace CapacityWatch {
                 var n=new Button{Style=StyleOf("Nav"),Name="Nav"+i};
                 n.Click+=delegate {Page(index);};nav[i]=n;Ui<StackPanel>("Navigation").Children.Add(n);
             }
+            var menu=Ui<StackPanel>("Navigation").Children;
+            menu.Remove(nav[5]);menu.Insert(4,nav[5]);
+            SetupAuto();
             foreach(string key in new[]{"Once","Toggle","GoHistory","CloseToast","Save","CancelSettings","PickLocal","PickPython"})
                 Ui<Button>(key).Click+=Click;
             Ui<ComboBox>("Scenario").SelectionChanged+=async delegate {
@@ -86,8 +89,8 @@ namespace CapacityWatch {
             Run.Alerted+=Alert;
             timer.Tick+=async delegate {await Pulse();};
             Window.Closing+=delegate(object sender,System.ComponentModel.CancelEventArgs e) {
-                closing=true; timer.Stop();Run.Stop();
-                if(Run.Pending) {
+                closing=true; timer.Stop();CancelGrant(null);Run.Stop();
+                if(Run.Pending || BusyAction) {
                     e.Cancel=true;
                     Window.IsEnabled=false;
                     Window.Title="OCI Capacity Watch · 正在停止检查";
@@ -102,6 +105,10 @@ namespace CapacityWatch {
             if(Run.WriteBlocked)Notify("历史记录无法验证","原数据已保留，已暂停本来源。请在使用指南中查看恢复方法。");
         }
         public void Page(int next) {
+            if(next==3 && (BusyAction || gate.Enabled)) {
+                Notify("请先停用自动创建","正在核验或已获得授权时不能更换配置。");return;
+            }
+            if(next==3 && gate.Review!=null)CancelGrant(null);
             page=next;
             Ui<ScrollViewer>("Scroll").ScrollToHome();
             Set("PageTitle",titles[page]);
@@ -117,7 +124,8 @@ namespace CapacityWatch {
             }
             Ui<StackPanel>("Overview").Visibility=page==0?Visibility.Visible:Visibility.Collapsed;
             Ui<StackPanel>("SettingsPage").Visibility=page==3?Visibility.Visible:Visibility.Collapsed;
-            Ui<StackPanel>("SecondaryPage").Visibility=page!=3 && page!=0?Visibility.Visible:Visibility.Collapsed;
+            Ui<StackPanel>("AutoPage").Visibility=page==5?Visibility.Visible:Visibility.Collapsed;
+            Ui<StackPanel>("SecondaryPage").Visibility=page!=3 && page!=0 && page!=5?Visibility.Visible:Visibility.Collapsed;
             if(page==3)FillForm();
             if(page==1 || page==2){listPage=0;filter=0;}
             Draw();
@@ -130,17 +138,17 @@ namespace CapacityWatch {
             }
             if(testing)return false;
             if(MessageBox.Show(Window,"将使用下列本机解释器及 OCI API 配置读取容量报告。\n\n"+
-                c.Python+"\n配置名  "+c.Profile+"\n区域  "+c.Region+"   ·   "+c.Domain+"\n\n请仅使用可信的 Python 安装和你有权使用的配置。不会执行实例创建。容量信息不保证免费或预留库存。\n\n允许本次会话联网查询吗？",
+                c.Python+"\n配置名  "+c.Profile+"\n区域  "+c.Region+"   ·   "+c.Domain+"\n\n请仅使用可信的 Python 安装和你有权使用的配置。本次连接确认只允许查询。自动创建需要另行核价并确认。容量信息不保证免费或预留库存。\n\n允许本次会话联网查询吗？",
                 "确认 OCI 直连",MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)!=MessageBoxResult.Yes)return false;
             approved=true;return true;
         }
         async void Click(object sender,RoutedEventArgs args) {
             switch(((Button)sender).Name){
                 case "Once":
-                    if(!Run.Pending && !Run.Cooling(Util.Now) && Confirm())await Run.Check();
+                    if(!BusyAction && !Run.Pending && !Run.Cooling(Util.Now) && Confirm())await Run.Check();
                     break;
                 case "Toggle":
-                    if(Run.Watching || Run.Pending){Run.Stop();Draw();}
+                    if(Run.Watching || Run.Pending || BusyAction){CancelGrant(null);Run.Stop();Draw();}
                     else if(Confirm()){ Run.SetWatching(true); if(!Run.Cooling(Util.Now))await Run.Check(); }
                     break;
                 case "GoHistory":Page(1);break;
@@ -181,7 +189,8 @@ namespace CapacityWatch {
             if(closing)return;
             long now=Util.Now;
             if(toastUntil!=0 && now>=toastUntil)HideToast();
-            if(Run.Watching && !Run.Pending && now>=Run.Due && !Run.Cooling(now)) {
+            RefreshOrder();
+            if(!BusyAction && Run.Watching && !Run.Pending && now>=Run.Due && !Run.Cooling(now)) {
                 await Run.Check();
                 return;
             }
@@ -189,21 +198,22 @@ namespace CapacityWatch {
             else RefreshLabels(now);
         }
         void RefreshLabels(long now) {
+            RefreshOrder();
             bool waiting=Run.Cooling(now);
             bool loading=Run.Pending;
             bool running=Run.Watching;
             bool inactive=Run.WriteBlocked;
             string mode=Run.Options.Mode;
             var button=Ui<Button>("Toggle");
-            button.IsEnabled=!inactive && (page!=3 || running || loading);
-            Ui<Button>("Once").IsEnabled=!inactive && !loading && !waiting && page!=3;
-            Ui<Button>("Save").IsEnabled=!loading;
+            button.IsEnabled=!inactive && (page!=3 || running || loading) && (!BusyAction || running);
+            Ui<Button>("Once").IsEnabled=!inactive && !loading && !waiting && page!=3 && !BusyAction;
+            Ui<Button>("Save").IsEnabled=!loading && !BusyAction && !gate.Enabled;
             Ui<Button>("Once").ToolTip=waiting ? "保护间隔内不能重复请求":null;
             Set("OnceLabel", loading ? "检查中…" : (waiting?"请稍候":"立即检查"));
             Set("ToggleLabel",running?"暂停监控":loading?"取消检查":"开始监控");
             Ui<System.Windows.Shapes.Path>("ToggleGlyph").Data=Geometry.Parse(running || loading?
                 "M1 1 H5 V14 H1 Z M9 1 H13 V14 H9 Z":"M1 1 L13 8 L1 15 Z");
-            string state=inactive?"存储异常":loading?(mode==Modes.Cloud?"请求中":"读取中")+" · "+Math.Max(0,now-Run.Started)+" s":
+            string state=submitting?"下单前复查":gate.Enabled?"监控中 · 已授权":inactive?"存储异常":loading?(mode==Modes.Cloud?"请求中":"读取中")+" · "+Math.Max(0,now-Run.Started)+" s":
                 (running && waiting && Run.History.Failures>0?"退避等待":running?(mode==Modes.Local?"本地监听中":"监控中"):mode==Modes.Demo?"演示预览":"监控已暂停");
             Set("RunningLabel",state);
             var led=B(running && !inactive?"#75F2CF":loading?"#A1CBFF":"#FFCE7A");
@@ -217,7 +227,7 @@ namespace CapacityWatch {
                 (running?"每 10 秒读取本机文件":"仅访问选定文件"): (running?"检查间隔 "+Run.Cadence()+" 秒":"未启动定时查询"));
         }
         void Draw() {
-            if(closing){if(!Run.Pending)Window.Dispatcher.BeginInvoke(new Action(Window.Close));return;}
+            if(closing){if(!Run.Pending && !BusyAction)Window.Dispatcher.BeginInvoke(new Action(Window.Close));return;}
             long now=Util.Now;
             var s=Run.Latest==null?null:Run.Latest.Display(now);
             drawnProblem=s==null?(Issue?)null:s.Problem;
@@ -229,7 +239,7 @@ namespace CapacityWatch {
             Ui<Border>("ModeBg").Background=B(demo?"#FFF1D7":local?"#E0F6F0":"#E3EDFF");
             Ui<TextBlock>("ModeTag").Foreground=B(demo?"#925708":local?"#087A64":"#164FBD");
             RefreshLabels(now);
-            if(page==3)return;
+            if(page==3 || page==5)return;
             if(page!=0){RenderOther();return;}
             string region=s!=null && !String.IsNullOrEmpty(s.Region)?s.Region:
                 demo?"ap-osaka-1":local?Run.History.CurrentRegion:Run.Options.Region;
@@ -265,7 +275,7 @@ namespace CapacityWatch {
             boxes.Children.Add(TargetCard(1,s==null?new Reading():s.B));
             DrawHistorySummary();
             string foot=demo?"仅展示模拟数据。切换至「连接设置」选择本地报告或 OCI 直连。":
-                local?"仅查看本地报告，不触发上游查询。":"仅查询容量，不创建或预留资源。";
+                local?"仅查看本地报告，不触发上游查询。":gate.Enabled?"本次自动创建已启用，最多提交一次。":"当前仅查询容量。自动创建未启用。";
             if(local && s!=null && s.Checked>0 && s.Period>0 && now>=s.Checked+s.Period)
                 foot="已到上游计划时间，等待新报告。"+foot;
             string origin=local && s!=null?s.OriginNote:null;

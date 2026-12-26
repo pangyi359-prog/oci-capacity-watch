@@ -17,7 +17,7 @@ attempts = []
 
 
 def offline(event, args):
-    if event in {"socket.connect", "socket.bind", "socket.getaddrinfo", "subprocess.Popen", "os.system"}:
+    if event.startswith("socket.") or event in {"subprocess.Popen", "os.system"}:
         attempts.append(event)
         raise RuntimeError("offline only")
     if event == "open" and isinstance(args[0], str) and "/.oci/" in args[0].replace("\\", "/").lower():
@@ -31,6 +31,7 @@ if "--sdk" in sys.argv:
     # Predeclare this capability before importing urllib3. The suite does not probe local sockets.
     import socket
     socket.has_ipv6 = False
+    socket.gethostname = lambda: "offline-fixture"
     if sys.platform == "win32":
         # CPython may normally invoke cmd /c ver. Use the OS-reported version in this
         # isolated test process instead. The subprocess audit hook remains enabled.

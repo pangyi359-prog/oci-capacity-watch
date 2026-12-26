@@ -123,8 +123,8 @@
       </StackPanel>
      </Border>
      <Grid Margin="6,0">
-      <TextBlock Text="仅监控" FontSize="12" Foreground="#9EB2D2"/>
-      <TextBlock Text="v0.1.0" HorizontalAlignment="Right" FontFamily="Segoe UI" Foreground="#9EB2D2" FontSize="13"/>
+      <TextBlock x:Name="ArmLabel" Text="仅监控" FontSize="12" Foreground="#9EB2D2"/>
+      <TextBlock Text="v0.2.0" HorizontalAlignment="Right" FontFamily="Segoe UI" Foreground="#9EB2D2" FontSize="13"/>
      </Grid>
     </StackPanel>
    </Grid>
@@ -228,6 +228,73 @@
       <TextBlock x:Name="Foot" Foreground="#667991" FontSize="12" Margin="2,13,0,0" TextWrapping="Wrap" LineHeight="20"/>
      </StackPanel>
      <StackPanel x:Name="SecondaryPage" Visibility="Collapsed"/>
+     <StackPanel x:Name="AutoPage" Visibility="Collapsed">
+      <Border Background="#102E62" CornerRadius="15" Padding="23,18">
+       <StackPanel>
+        <DockPanel>
+         <Border DockPanel.Dock="Right" x:Name="AutoBadge" Background="#2A4979" CornerRadius="10" Padding="13,6">
+          <TextBlock x:Name="AutoState" Text="默认关闭" Foreground="White" FontSize="13" FontWeight="SemiBold"/>
+         </Border>
+         <StackPanel Orientation="Horizontal">
+          <Path Data="M12 2 L21 5 L21 12 Q21 18 12 22 Q3 18 3 12 L3 5 Z M8 12 L11 15 L17 9" Stroke="#79DCCC" StrokeThickness="1.8" Stretch="Uniform" Width="24" Height="27" Margin="0,0,12,0"/>
+          <TextBlock Text="大阪 A1  ·  仅创建一台" FontWeight="Bold" Foreground="White" FontSize="20"/>
+         </StackPanel>
+        </DockPanel>
+        <TextBlock Text="启用仅对本次会话有效。关窗、暂停或修改连接都会解除授权。已经提交的请求无法撤回。" TextWrapping="Wrap" LineHeight="22" Foreground="#D2E0FF" Margin="0,8,0,13"/>
+        <UniformGrid Columns="3">
+         <StackPanel>
+          <TextBlock Style="{StaticResource HeroSmall}" Text="01    优先创建"/>
+          <TextBlock Style="{StaticResource HeroNumber}" Text="1 OCPU  /  6 GB"/>
+         </StackPanel>
+         <StackPanel>
+          <TextBlock Style="{StaticResource HeroSmall}" Text="02    首选明确缺货时"/>
+          <TextBlock Style="{StaticResource HeroNumber}" Text="1 OCPU  /  2 GB"/>
+         </StackPanel>
+         <StackPanel>
+          <TextBlock Style="{StaticResource HeroSmall}" Text="03    创建请求上限"/>
+          <TextBlock Style="{StaticResource HeroNumber}" Text="1 次  ·  不重发"/>
+         </StackPanel>
+        </UniformGrid>
+       </StackPanel>
+      </Border>
+      <Border Style="{StaticResource Card}" Margin="0,15,0,0">
+       <StackPanel>
+        <DockPanel>
+         <Button DockPanel.Dock="Right" x:Name="AutoSettings" Content="连接设置" Style="{StaticResource Link}"/>
+         <TextBlock Text="创建前检查" Style="{StaticResource Head}"/>
+        </DockPanel>
+        <Border x:Name="AutoNoteBg" Background="#EEF4FF" CornerRadius="9" Margin="0,10,0,13" Padding="14,10">
+         <TextBlock x:Name="AutoNote" TextWrapping="Wrap" Foreground="#264C85" LineHeight="22"/>
+        </Border>
+        <TextBlock Text="一次性核价单  ·  .ocw" FontSize="13" FontWeight="SemiBold"/>
+        <DockPanel Margin="0,6,0,11">
+         <Button DockPanel.Dock="Right" x:Name="PickPermit" Content="选择文件" Margin="10,0,0,0"/>
+         <TextBox x:Name="PermitInput" IsReadOnly="True" AutomationProperties.Name="核价单路径" VerticalContentAlignment="Center"/>
+        </DockPanel>
+        <TextBlock Text="复核公钥指纹  ·  通过独立可信渠道核对的 64 位 SHA-256" FontSize="13" FontWeight="SemiBold"/>
+        <TextBox x:Name="PinInput" MaxLength="64" Margin="0,6,0,11" AutomationProperties.Name="复核公钥 SHA-256" FontFamily="Consolas"/>
+        <CheckBox x:Name="OneConsent" IsChecked="False" VerticalContentAlignment="Center" Margin="0,3,0,12">
+         <TextBlock FontSize="13" Text="我已核对账户与费用，确认只有本程序可创建，允许本次监控遇到合格库存时提交一次。"/>
+        </CheckBox>
+        <WrapPanel>
+         <Button x:Name="VerifyPermit" Content="1   核对凭据与云端" Margin="0,0,10,0"/>
+         <Button x:Name="EnableAuto" Content="2   本次启用" Style="{StaticResource Blue}" Margin="0,0,10,0"/>
+         <Button x:Name="DisableAuto" Content="停用自动创建" Foreground="#A23C27" Margin="0,0,10,0"/>
+         <Button x:Name="TryOrder" Content="离线演练" Style="{StaticResource Link}"/>
+        </WrapPanel>
+        <Border x:Name="RehearsalBg" Visibility="Collapsed" Background="#E7F8F2" Padding="12,9" CornerRadius="9" Margin="0,10,0,0">
+         <TextBlock x:Name="Rehearsal" TextWrapping="Wrap" Foreground="#135849" FontSize="13" LineHeight="22"/>
+        </Border>
+       </StackPanel>
+      </Border>
+      <Border Style="{StaticResource Card}" Margin="0,15,0,0">
+       <StackPanel>
+        <TextBlock Style="{StaticResource Head}" Text="核价与授权说明"/>
+        <TextBlock LineHeight="23" TextWrapping="Wrap" Foreground="#506482" Margin="0,8,0,0" Text="仅支持 OCI 直连。需独立复核人确认未升级免费账户、两档价格、镜像、50 GB 平衡引导卷、网络和历史请求，按 docs/AUTO.md 签发核价单。签名验证来源，不能替 Oracle 保证账单。"/>
+        <TextBlock LineHeight="22" FontSize="13" Foreground="#8D5016" TextWrapping="Wrap" Margin="0,7,0,0" Text="程序会复查云端状态。证据不足或结果不明时停止创建。授权只保存在内存，本机的提交记录跨重启保留。"/>
+       </StackPanel>
+      </Border>
+     </StackPanel>
      <StackPanel x:Name="SettingsPage" Visibility="Collapsed">
       <TextBlock Style="{StaticResource Head}" Text="选择数据来源" Margin="0,0,0,12"/>
       <UniformGrid x:Name="ModeButtons" Columns="3" Rows="1" Margin="-5,0,-5,15"/>

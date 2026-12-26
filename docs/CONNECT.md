@@ -7,7 +7,7 @@
 在 Windows x64 安装可信的 CPython 3.12 x64。以下 PowerShell 命令在解压目录或仓库根目录运行。会从 PyPI 下载锁定的二进制依赖，并在当前用户的应用数据目录建立新的虚拟环境。不要使用现有生产程序的 Python 环境。
 
 ```powershell
-$envDir = Join-Path $env:LOCALAPPDATA 'OCI Capacity Watch\sdk-0.1.0'
+$envDir = Join-Path $env:LOCALAPPDATA 'OCI Capacity Watch\sdk-0.2.0'
 if (Test-Path -LiteralPath $envDir) { throw '请选择一个新的虚拟环境目录' }
 py -3.12 -m venv $envDir
 $python = Join-Path $envDir 'Scripts\python.exe'
@@ -20,10 +20,12 @@ $python
 
 ## 2. 明确授权范围
 
-- 工具仅针对商业区 OC1 调用 [CreateComputeCapacityReport](https://docs.oracle.com/en-us/iaas/tools/oci-cli/latest/oci_cli_docs/cmdref/compute/compute-capacity-report/create.html)。这是一个生成容量报告的 POST 操作。它不是创建实例，也不会保留库存。不能仅用 HTTP 方法判定权限。
-- Oracle 将该调用列为资源类型 `compute-capacity-reports` 上的 `COMPUTE_CAPACITY_REPORT_CREATE` 权限。由租户管理员按实际组织策略核对授权范围。工具不替用户修改 IAM，不要求管理实例、网络、磁盘、审计或账单的权限。参考 [Core Services 权限表](https://docs.oracle.com/en-us/iaas/Content/Identity/Reference/corepolicyreference.htm)。
+- 普通监控仅针对商业区 OC1 调用 [CreateComputeCapacityReport](https://docs.oracle.com/en-us/iaas/tools/oci-cli/latest/oci_cli_docs/cmdref/compute/compute-capacity-report/create.html)。这是一个生成容量报告的 POST 操作。它不是创建实例，也不会保留库存。不能仅用 HTTP 方法判定权限。
+- Oracle 将该调用列为资源类型 `compute-capacity-reports` 上的 `COMPUTE_CAPACITY_REPORT_CREATE` 权限。由租户管理员按实际组织策略核对授权范围。程序不修改 IAM。普通监控不要求管理实例、网络、磁盘、审计或账单的权限。参考 [Core Services 权限表](https://docs.oracle.com/en-us/iaas/Content/Identity/Reference/corepolicyreference.htm)。
 - 直连在租户根区间查询，原始配置来自个人目录 `%USERPROFILE%\.oci\config` 的指定 profile。报告必须与该租户和可用域一致。[Oracle 容量报告字段](https://docs.oracle.com/en-us/iaas/tools/python/latest/api/core/models/oci.core.models.ComputeCapacityReport.html)
 - 使用按组织政策准备的专用 API 密钥配置。需要 user、tenancy、region、fingerprint 和指向本机文件的绝对 key_file 路径。个人配置及密钥由用户管理，不放在本项目内。当前不支持需要交互的加密私钥、实例主体、会话令牌、内联密钥、自定义端点及代理配置。若个人策略要求其他方式，请使用本地报告。不要为了使用本工具放宽密钥保护。
+
+可选的[一次性自动创建](AUTO.md)有独立的预检、权限要求和授权确认。普通监控不需要此功能的写权限，建议为普通监控保留独立的最小权限配置。已在其他程序使用的配置不能自动授权本工具。
 
 ## 3. 设置与启动
 
@@ -40,6 +42,6 @@ $python
 - 401、403、配置错误、响应范围不符等会停止直接轮询。先检查账户与设置，再主动重试。
 - 429、超时及暂时不可用会按 2 倍增长等待时间。常规上限为 30 分钟或所选间隔中的较大值，服务器要求更长的 Retry-After 时继续等待。
 - 只接受实际报告中的两种配置，不回显原始响应或 API 错误文本。SDK 已生成报告不等于可以成功创建。[Oracle 规格容量字段](https://docs.oracle.com/en-us/iaas/tools/python/latest/api/core/models/oci.core.models.CapacityReportShapeAvailability.html)
-- 应用不验证免费资格或成本。请独立核对账户、主区域及实际用量。参考 [Always Free 官方说明](https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm)。
+- 容量监控不核价。请独立核对账户、主区域及实际用量。参考 [Always Free 官方说明](https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm)。
 
 离线检查可以验证模型和调用边界。真实授权是否生效、租户是否返回所需字段、Windows 通知能否显示必须在各自环境中另外验证。

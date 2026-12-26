@@ -28,3 +28,16 @@ runtime-config*.json
 .idea/
 .vs/
 *.zip
+*.ocwkey
+*.ocw
+*.pub
+/plan.json
+**/private/
+*.p12
+*.p7b
+*.der
+*.crt
+*.cer
+*.ppk
+*.keystore
+/receipts/

@@ -52,13 +52,16 @@ namespace CapacityWatch {
             var ui=View(new Settings());
             try {
                 var w=ui.Window;
-                for(int i=0;i<5;i++) {
+                for(int i=0;i<6;i++) {
                     ui.Page(i);
                     if(i==3)ui.SelectMode(2);
                     Snapshot(w,Path.Combine(p,"page-"+i+".png"));
                 }
                 w.Width=956;w.Height=680;ui.Page(0);
                 Snapshot(w,Path.Combine(p,"small.png"));
+                ui.Page(5);Snapshot(w,Path.Combine(p,"small-action.png"));
+                ui.Ui<Button>("TryOrder").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));Pump();
+                Snapshot(w,Path.Combine(p,"rehearsal.png"));
             }finally{ui.Window.Close();}
         }
         static void SeeLocal(string filename) {
@@ -83,6 +86,9 @@ namespace CapacityWatch {
                     Core();
                     Gui();
                     if(passed.Count!=109)throw new Exception("Expected the complete 109-check desktop suite.");
+                    int added=AutoChecks();
+                    if(added!=53)throw new Exception("Missing creation checks.");
+                    Console.WriteLine("AUTO_CHECKS "+added);
                 }
                 Console.WriteLine(args.Length==0 ? "OK count="+passed.Count+" skipped=0":"OK "+args[0]+" completed");return 0;
             }catch(Exception e){

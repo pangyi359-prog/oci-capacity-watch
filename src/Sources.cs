@@ -38,6 +38,20 @@ namespace CapacityWatch {
             return Util.Json().Serialize(new {version=1,nonce=nonce,region=c.Region,domain=c.Domain,
                 profile=c.Profile,fd=c.Fault,targets=c.Targets()});
         }
+        internal static ProcessStartInfo IsolatedPython(Settings c,string dir,string probe) {
+            var info=new ProcessStartInfo(c.Python,"-I -B -X utf8 \""+probe+"\"") {
+                CreateNoWindow=true,UseShellExecute=false,WorkingDirectory=dir,
+                RedirectStandardInput=true,RedirectStandardOutput=true,RedirectStandardError=true,
+                StandardOutputEncoding=new UTF8Encoding(false),StandardErrorEncoding=new UTF8Encoding(false)
+            };
+            info.EnvironmentVariables.Clear();
+            foreach(string key in new[]{"SystemRoot","WINDIR","TEMP","TMP","USERPROFILE","LOCALAPPDATA","APPDATA","PROGRAMDATA","PROGRAMFILES"})
+                if(Environment.GetEnvironmentVariable(key)!=null)info.EnvironmentVariables[key]=Environment.GetEnvironmentVariable(key);
+            info.EnvironmentVariables["PATH"]=Environment.SystemDirectory;
+            info.EnvironmentVariables["LOCALAPPDATA"]=Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+            info.EnvironmentVariables["OCI_HEADER_PARSING_ERROR_MAX_RETRIES"]="0";
+            return info;
+        }
         static Sample Direct(Settings c,CancellationToken token) {
             string dir=AppDomain.CurrentDomain.BaseDirectory;
             string probe=Path.Combine(dir,"bridge","probe.py");
@@ -53,16 +67,7 @@ namespace CapacityWatch {
                     file.CopyTo(buf);
                     if(!expected.SequenceEqual(buf.ToArray()))return Sample.Bad(Issue.Dependency,start,c.Region);
                 }
-                var info=new ProcessStartInfo(c.Python,"-I -B -X utf8 \""+probe+"\"") {
-                    CreateNoWindow=true,UseShellExecute=false,WorkingDirectory=dir,
-                    RedirectStandardInput=true,RedirectStandardOutput=true,RedirectStandardError=true,
-                    StandardOutputEncoding=new UTF8Encoding(false),StandardErrorEncoding=new UTF8Encoding(false)
-                };
-                info.EnvironmentVariables.Clear();
-                foreach(string key in new[]{"SystemRoot","WINDIR","TEMP","TMP","USERPROFILE","LOCALAPPDATA","APPDATA","PROGRAMDATA","PROGRAMFILES"})
-                    if(Environment.GetEnvironmentVariable(key)!=null)info.EnvironmentVariables[key]=Environment.GetEnvironmentVariable(key);
-                info.EnvironmentVariables["PATH"]=Environment.SystemDirectory;
-                p.StartInfo=info;
+                p.StartInfo=IsolatedPython(c,dir,probe);
                 if(token.IsCancellationRequested)return Sample.Bad(Issue.Cancelled,start);
                 p.Start();
                 try {
@@ -85,7 +90,7 @@ namespace CapacityWatch {
                 }
             }
         }
-        static async Task<string> Drain(StreamReader source,int limit) {
+        internal static async Task<string> Drain(StreamReader source,int limit) {
             char[] buf=new char[2048];
             var sb=new StringBuilder();
             int n;bool tooLarge=false;
@@ -112,6 +117,7 @@ namespace CapacityWatch {
         public int Scenario=1;
         public event Action Changed=delegate {};
         public event Action<Sample> Alerted=delegate {};
+        public event Action<Sample> Observed=delegate {};
         CancellationTokenSource running;
         int generation;
 
@@ -183,6 +189,9 @@ namespace CapacityWatch {
             }catch {BlockDisk();}
             Changed();
             if(!WriteBlocked && Latest.Alert!=0 && !Latest.IsExpired(Util.Now))Alerted(Latest);
+            if(!WriteBlocked && Watching && c.Mode==Modes.Cloud && epoch==generation &&
+               Latest.Problem==Issue.None && History.Rows.Count>0 && ReferenceEquals(Latest,History.Rows[0]) &&
+               !Latest.IsExpired(Util.Now))Observed(Latest);
         }
     }
 }

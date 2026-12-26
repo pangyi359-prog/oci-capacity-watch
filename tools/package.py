@@ -9,7 +9,9 @@ ROOT = Path(__file__).resolve().parents[1]
 ALLOWED = (
     "README.md", "LICENSE", "SECURITY.md", "CONTRIBUTING.md",
     "docs/REPORT.md", "docs/CONNECT.md", "docs/overview.png",
+    "docs/AUTO.md", "docs/automatic.png", "examples/plan.example.json",
     "examples/status.example.json", "bridge/probe.py", "bridge/requirements-win-py312.lock",
+    "bridge/grant.py", "bridge/readiness.py", "bridge/one_shot.py", "bridge/review.py",
 )
 
 
@@ -40,8 +42,9 @@ def main():
     # Package exact tracked bytes. A clean status may hide line-ending differences.
     files = {name:subprocess.check_output(["git", "show", f"{commit}:{name}"], cwd=ROOT)
              for name in ALLOWED}
-    if files["bridge/probe.py"] != (ROOT / "build" / "bridge" / "probe.py").read_bytes():
-        raise SystemExit("Bridge differs from staged build.")
+    for name, blob in files.items():
+        if name.startswith("bridge/") and blob != (ROOT / "build" / name).read_bytes():
+            raise SystemExit(f"Bridge differs from tracked bytes: {name}.")
     files["CapacityWatch.exe"] = (ROOT / "build" / "CapacityWatch.exe").read_bytes()
     files["BUILD.txt"] = f"Version {version}\nCommit {commit}\nTree {tree}\nPlatform windows-x64\n".encode("ascii")
     manifest = "".join(f"{hashlib.sha256(files[name]).hexdigest()}  {name}\n" for name in sorted(files))

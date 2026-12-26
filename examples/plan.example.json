@@ -1,0 +1,14 @@
+{
+  "profile": "DEFAULT",
+  "region": "ap-osaka-1",
+  "domain": "EXAMPLE:AP-OSAKA-1-AD-1",
+  "fd": "",
+  "tenancy": "<tenancy OCID>",
+  "user": "<user OCID>",
+  "image": "<free eligible platform image OCID>",
+  "subnet": "<existing subnet OCID>",
+  "nsg": "",
+  "public_ip": false,
+  "name": "watch-a1",
+  "ssh_public_key": "<OpenSSH Ed25519 public key without comment>"
+}
