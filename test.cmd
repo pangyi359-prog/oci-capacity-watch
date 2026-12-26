@@ -1,0 +1,19 @@
+@echo off
+setlocal
+pushd "%~dp0" || exit /b 1
+call build.cmd tests || exit /b 1
+build\Checks.exe || exit /b 1
+for /f %%I in ('powershell.exe -NoLogo -NoProfile -NonInteractive -Command "[guid]::NewGuid().ToString('N')"') do set "FIX=ocw-reopen-%%I"
+if not defined FIX exit /b 1
+build\Checks.exe --restart-fixture "%FIX%" write || exit /b 1
+build\Checks.exe --restart-fixture "%FIX%" read || exit /b 1
+if /I "%~1"=="" goto done
+if /I "%~2"=="--sdk" goto sdk
+"%~1" -I -B -X utf8 tests\Provider.py || exit /b 1
+goto done
+:sdk
+"%~1" -I -B -X utf8 tests\Provider.py --sdk || exit /b 1
+:done
+popd
+echo All selected offline suites completed.
+exit /b 0

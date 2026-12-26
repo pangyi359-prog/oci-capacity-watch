@@ -1,0 +1,58 @@
+"""Package only user-facing files after a clean-tree build. Run with Python 3.12."""
+import hashlib
+from pathlib import Path
+import subprocess
+from zipfile import ZipFile, ZIP_DEFLATED
+import re
+
+ROOT = Path(__file__).resolve().parents[1]
+ALLOWED = (
+    "README.md", "LICENSE", "SECURITY.md", "CONTRIBUTING.md",
+    "docs/REPORT.md", "docs/CONNECT.md", "docs/overview.png",
+    "examples/status.example.json", "bridge/probe.py", "bridge/requirements-win-py312.lock",
+)
+
+
+def git(*args):
+    return subprocess.check_output(["git", "--no-optional-locks", *args], cwd=ROOT).decode().strip()
+
+
+def ensure_clean():
+    if git("status", "--porcelain", "--untracked-files=all"):
+        raise SystemExit("Package from a clean worktree only.")
+
+
+def main():
+    ensure_clean()
+    commit = git("rev-parse", "HEAD")
+    tree = git("rev-parse", "HEAD^{tree}")
+    version_text = (ROOT / "src" / "App.cs").read_text(encoding="utf-8")
+    version = re.search(r'AssemblyVersion\("(\d+\.\d+\.\d+)\.0"\)', version_text).group(1)
+    base = "OCI-Capacity-Watch-" + version + "-windows-x64-" + commit[:10]
+    dest = ROOT / "dist" / (base + ".zip")
+    if dest.exists():
+        raise SystemExit("An archive for this commit already exists.")
+    # Always rebuild executable and embedded resources from this checkout.
+    subprocess.run(["cmd.exe", "/d", "/c", "build.cmd"], cwd=ROOT, check=True)
+    ensure_clean()
+    if git("rev-parse","HEAD") != commit:
+        raise SystemExit("The commit changed during build.")
+    files = {name:(ROOT / name).read_bytes() for name in ALLOWED}
+    if files["bridge/probe.py"] != (ROOT / "build" / "bridge" / "probe.py").read_bytes():
+        raise SystemExit("Bridge differs from staged build.")
+    files["CapacityWatch.exe"] = (ROOT / "build" / "CapacityWatch.exe").read_bytes()
+    files["BUILD.txt"] = f"Version {version}\nCommit {commit}\nTree {tree}\nPlatform windows-x64\n".encode("ascii")
+    manifest = "".join(f"{hashlib.sha256(files[name]).hexdigest()}  {name}\n" for name in sorted(files))
+    files["SHA256SUMS.txt"] = manifest.encode("utf-8")
+    dest.parent.mkdir(exist_ok=True)
+    with ZipFile(dest, "x", compression=ZIP_DEFLATED) as z:
+        for name, binary in sorted(files.items()):
+            z.writestr(name, binary)
+    with ZipFile(dest) as z:
+        if sorted(files) != sorted(z.namelist()) or any(z.read(k) != files[k] for k in files):
+            raise SystemExit("Archive verification failed.")
+    print(f"{hashlib.sha256(dest.read_bytes()).hexdigest()}  {dest.name}")
+
+
+if __name__ == "__main__":
+    main()

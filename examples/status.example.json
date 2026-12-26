@@ -1,0 +1,21 @@
+{
+  "region": "ap-osaka-1",
+  "interval_seconds": 300,
+  "checked_at_utc": "2025-01-15T10:00:00+00:00",
+  "round": {
+    "identity": { "region": "ap-osaka-1" },
+    "errors": {},
+    "capacity": {
+      "generated_at": "2025-01-15T10:00:08+00:00",
+      "request_id": "example-archived-report-not-live",
+      "rows": {
+        "FORMAL": [
+          { "status": "OUT_OF_HOST_CAPACITY", "available_count": null, "fault_domain": null }
+        ],
+        "TEMP": [
+          { "status": "AVAILABLE", "available_count": 1, "fault_domain": null }
+        ]
+      }
+    }
+  }
+}
