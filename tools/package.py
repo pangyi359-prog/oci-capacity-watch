@@ -37,7 +37,9 @@ def main():
     ensure_clean()
     if git("rev-parse","HEAD") != commit:
         raise SystemExit("The commit changed during build.")
-    files = {name:(ROOT / name).read_bytes() for name in ALLOWED}
+    # Package exact tracked bytes. A clean status may hide line-ending differences.
+    files = {name:subprocess.check_output(["git", "show", f"{commit}:{name}"], cwd=ROOT)
+             for name in ALLOWED}
     if files["bridge/probe.py"] != (ROOT / "build" / "bridge" / "probe.py").read_bytes():
         raise SystemExit("Bridge differs from staged build.")
     files["CapacityWatch.exe"] = (ROOT / "build" / "CapacityWatch.exe").read_bytes()

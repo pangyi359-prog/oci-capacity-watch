@@ -27,6 +27,8 @@ namespace CapacityWatch {
         readonly string[] modes={Modes.Demo,Modes.Local,Modes.Cloud};
         int page,editMode;bool suppress,approved,closing;
         long toastUntil;Issue? drawnProblem;string paintedRegion;
+        string arrivalId;
+        int arrivalChoice;
         public T Ui<T>(string name) where T:class {return (T)Window.FindName(name);}
         void Set(string key,string value) {Ui<TextBlock>(key).Text=value;}
         Style StyleOf(string key) {return (Style)Window.FindResource(key);}
@@ -151,21 +153,29 @@ namespace CapacityWatch {
         }
         public void Notify(string title,string body) {
             if(closing)return;
+            arrivalId=null;arrivalChoice=0;
             Set("ToastTitle",title);Set("ToastBody",body);
             Ui<Border>("Toast").Visibility=Visibility.Visible;
             toastUntil=Util.Now+7;
         }
-        public void HideToast() {Ui<Border>("Toast").Visibility=Visibility.Collapsed;toastUntil=0;}
+        public void HideToast() {
+            Ui<Border>("Toast").Visibility=Visibility.Collapsed;toastUntil=0;
+            arrivalId=null;arrivalChoice=0;
+        }
+        void Arrival(Sample s,string title,string body) {
+            Notify(title,body);
+            arrivalId=s.Id;arrivalChoice=s.Alert;
+        }
         void Alert(Sample s) {
             if(closing || s.Alert<1 || s.Alert>2)return;
             var target=Run.Options.Targets()[s.Alert-1];
             string text=target.Label()+"  "+target.Spec()+"  ·  "+s.Region+"\n容量可能变化，请在控制台复核。";
             string title=(Run.Options.Mode==Modes.Demo?"模拟提醒 · ":"")+s.Headline();
-            Notify(title,text);
+            Arrival(s,title,text);
             if(Run.Options.Mode==Modes.Demo)return;
             if(testing){if(notificationObserver!=null)notificationObserver(title,text,Run.Options.Sound);return;}
             if(!delivery.Send(title,text,Run.Options.Sound))
-                Notify("系统通知未能发出",text);
+                Arrival(s,"系统通知未能发出",text);
         }
         async Task Pulse() {
             if(closing)return;
@@ -211,6 +221,9 @@ namespace CapacityWatch {
             long now=Util.Now;
             var s=Run.Latest==null?null:Run.Latest.Display(now);
             drawnProblem=s==null?(Issue?)null:s.Problem;
+            // Arrival banners belong to one live observation, unlike configuration notices.
+            if(arrivalId!=null && (s==null || s.Id!=arrivalId || s.Winner()!=arrivalChoice))
+                HideToast();
             bool demo=Run.Options.Mode==Modes.Demo,local=Run.Options.Mode==Modes.Local;
             Set("ModeTag",Modes.Title(Run.Options.Mode));
             Ui<Border>("ModeBg").Background=B(demo?"#FFF1D7":local?"#E0F6F0":"#E3EDFF");

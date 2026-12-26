@@ -226,7 +226,8 @@ namespace CapacityWatch {
         }
         public Sample Display(long now) {
             if(!IsExpired(now))return this;
-            return new Sample{Checked=Checked,Received=Received,Report=Report,Expires=Expires,Period=Period,Region=Region,
+            // Expiration removes the counts, not the identity of the observed report.
+            return new Sample{Id=Id,Checked=Checked,Received=Received,Report=Report,Expires=Expires,Period=Period,Region=Region,
                 Problem=Report>now+30 || Received>now+30 ? Issue.Clock:Issue.Stale,OriginNote=OriginNote};
         }
         public string Headline() {

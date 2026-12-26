@@ -95,7 +95,9 @@ namespace CapacityWatch {
             if(list==null || list.Count==0 || list.Count>3)return new Reading();
             var seen=new HashSet<string>();int best=-1,unsupported=0;
             foreach(var x in list) {
-                var row=x as Fields;if(row==null)return new Reading();
+                var row=x as Fields;
+                // Null explicitly means one aggregate result. A missing scope cannot prove shortage.
+                if(row==null || !row.ContainsKey("fault_domain"))return new Reading();
                 string fd=Str(row,"fault_domain")??"";
                 if(Get(row,"fault_domain")!=null && String.IsNullOrEmpty(fd))return new Reading();
                 if(fd!="" && !Regex.IsMatch(fd,@"\AFAULT-DOMAIN-[123]\z"))return new Reading();

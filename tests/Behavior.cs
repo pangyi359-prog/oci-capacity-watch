@@ -39,7 +39,45 @@ namespace CapacityWatch {
             if(!t.IsCompleted)throw new TimeoutException();
             t.GetAwaiter().GetResult();
         }
+        static string ExpiredExample(){
+            return Fixture(new[]{Empty()},new[]{Available(2)},N-200,"old-sample")
+                .Replace("\"interval_seconds\":300","\"interval_seconds\":15");
+        }
+        static void Expiration(){
+            var old=ExpiredExample();
+            var c=new Settings{Mode=Modes.Local,LocalFile=Path.Combine(TempDir(),"report.json")};
+            var store=new LocalStore(TempDir());
+            var book=store.Load(c);
+            var stale=book.Accept(Reports.Local(old,N),N,true,true);
+            Expect(stale.Problem==Issue.Stale && stale.Id.Length==64 && stale.Alert==0 &&
+                stale.A.Status==Capacity.Unknown && stale.B.Status==Capacity.Unknown,"first expired observation retains ID only");
+            store.Save(c,book);book=store.Load(c);
+            Expect(book.LatestReport==N-200 && book.LatestGood==0 && book.Winner==0 &&
+                book.CurrentRegion=="ap-osaka-1","stale observation advances only the seen watermark");
+            book.Accept(Reports.Local(old,N+1),N+1,true,true);
+            Expect(book.Rows.Count==1,"repeat stale sample coalesced");
+            string extended=old.Replace("\"interval_seconds\":15","\"interval_seconds\":300");
+            var rejected=book.Accept(Reports.Local(extended,N+1),N+1,true,true);
+            Expect(rejected.Problem==Issue.Protocol && rejected.Winner()==0 && rejected.Alert==0,"first stale cannot be revived by interval");
+            rejected=book.Accept(Reports.Local(Fixture(new[]{Available(1)},new[]{Empty()},N-230,"other"),N),N,true,true);
+            Expect(rejected.Problem==Issue.Older && rejected.Alert==0,"earlier valid response behind stale watermark");
+            rejected=book.Accept(Reports.Local(Fixture(new[]{Available(1)},new[]{Empty()},N-1,"old-sample"),N),N,true,true);
+            Expect(rejected.Problem==Issue.Protocol && rejected.Alert==0,"first stale cannot be revived with new time and targets");
+            string fresh=Fixture(new[]{Available(2)},new[]{Empty()},N-1,"new-sample");
+            var resumed=book.Accept(Reports.Local(fresh,N),N,true,true);
+            Expect(resumed.Alert==1 && book.LatestGood==N-1,"genuinely new result after stale receipt");
+            var aged=book.Accept(Reports.Local(fresh,N+490),N+490,true,true);
+            Expect(aged.Problem==Issue.Stale && aged.Alert==0 && book.Winner==1,"fresh to expired preserves deduplication");
+            store.Save(c,book);book=store.Load(c);
+            var reset=book.Accept(Reports.Local(fresh,N),N,true,true);
+            Expect(reset.Problem==Issue.Protocol && reset.Winner()==0 && reset.Alert==0,"expired observation stays inactive after local clock rewind");
+            Expect(Read(new{status="OUT_OF_HOST_CAPACITY"},Available(1)).Problem==Issue.Partial,"missing FD not an aggregate shortage");
+            Expect(Read(Empty(),new{status="AVAILABLE",available_count=1}).Problem==Issue.Partial,"missing FD not an aggregate available result");
+            Expect(Read(Empty(),new{status="AVAILABLE",available_count=1,fault_domain=""}).Problem==Issue.Partial,"empty FD refused");
+            Expect(Read(new{status="HARDWARE_NOT_SUPPORTED",fault_domain=(string)null},Available(2)).A.Status==Capacity.Unsupported,"explicit unsupported status");
+        }
         static void Core(){
+            Expiration();
             Expect(new Settings().Mode==Modes.Demo,"offline initial mode");
             var o=CloudOpts();
             File.WriteAllText(o.Python,"non-executable test fixture");
@@ -76,9 +114,9 @@ namespace CapacityWatch {
             Expect(Read(Available(true),Empty()).Problem==Issue.Partial,"boolean is not count");
             Expect(Read(Available(0),Empty()).Problem==Issue.Partial,"zero count is not available");
             Expect(Read(Available(2.5),Empty()).Problem==Issue.Partial,"fraction is not count");
-            Expect(Read(new{status="HARDWARE_NOT_SUPPORTED"},Available(2)).Winner()==0,"unsupported differs from shortage");
-            Expect(Read(new{status="OUT_OF_HOST_CAPACITY",available_count=2},Available(1)).Problem==Issue.Partial,"conflicting shortage rejected");
-            Expect(Read(new{status="UNRECOGNIZED"},Available(1)).Problem==Issue.Partial,"unknown provider status");
+            Expect(Read(new{status="HARDWARE_NOT_SUPPORTED",fault_domain=(string)null},Available(2)).Winner()==0,"unsupported differs from shortage");
+            Expect(Read(new{status="OUT_OF_HOST_CAPACITY",available_count=2,fault_domain=(string)null},Available(1)).Problem==Issue.Partial,"conflicting shortage rejected");
+            Expect(Read(new{status="UNRECOGNIZED",fault_domain=(string)null},Available(1)).Problem==Issue.Partial,"unknown provider status");
             Expect(Read(Available(2,"FAULT-DOMAIN-4"),Empty()).Problem==Issue.Partial,"unexpected FD");
             Expect(Reports.Local(Fixture(new object[0],new[]{Available(1)}),N).Problem==Issue.Partial,"missing primary");
             Expect(Reports.Local(Fixture(new[]{Empty(),Empty()},new[]{Available(1)}),N).Problem==Issue.Partial,"duplicate implicit FD");
@@ -188,13 +226,22 @@ namespace CapacityWatch {
             var b=disk.Load(cfg);
             var sample=Reports.Local(Fixture(new[]{Available(1)},new[]{Empty()},N),N);
             var cloud=new Settings{Mode=Modes.Cloud,Domain="TEST:AP-OSAKA-1-AD-1"};
+            var expiredSource=new Settings{Mode=Modes.Local,LocalFile=Path.Combine(dir,"expired.json")};
+            var expired=disk.Load(expiredSource);
             if(step=="write"){
+                Expect(expired.Accept(Reports.Local(ExpiredExample(),N),N,true,true).Problem==Issue.Stale,"first process records stale only");
+                disk.Save(expiredSource,expired);
                 Expect(b.Accept(sample,N,true,true).Alert==1,"first process alert");
                 disk.Save(cfg,b);
                 var backoff=disk.Load(cloud);
                 backoff.Reserve(N,300);backoff.Delay(Sample.Bad(Issue.Throttled,N),N,300);
                 disk.Save(cloud,backoff);
             }else if(step=="read"){
+                string changed=ExpiredExample().Replace("\"interval_seconds\":15","\"interval_seconds\":300");
+                var replay=expired.Accept(Reports.Local(changed,N),N,true,true);
+                Expect(replay.Problem==Issue.Protocol && replay.Alert==0 && replay.Winner()==0,"new process will not revive a stale original");
+                var earlier=expired.Accept(Reports.Local(Fixture(new[]{Available(1)},new[]{Empty()},N-210,"other"),N),N,true,true);
+                Expect(earlier.Problem==Issue.Older && earlier.Alert==0,"new process retains first expired watermark");
                 Expect(b.Accept(sample,N,true,true).Alert==0 && b.Rows.Count==1,"new process sees original alert");
                 Expect(disk.Load(cloud).NextCloud==N+600,"new process sees throttled deadline");
             }else throw new ArgumentException();
@@ -208,6 +255,19 @@ namespace CapacityWatch {
                 ui.Run.Scenario=0;Wait(ui.Run.Check());
                 ui.Run.Scenario=2;Wait(ui.Run.Check());
                 Expect(notificationRequests==0 && ui.Ui<Border>("Toast").IsVisible,"demo toast never asks Windows to send");
+                ui.Run.Scenario=0;Wait(ui.Run.Check());
+                Expect(!ui.Ui<Border>("Toast").IsVisible,"withdraw arrival immediately on empty");
+                ui.Run.Scenario=1;Wait(ui.Run.Check());
+                Expect(ui.Ui<Border>("Toast").IsVisible,"fallback toast is present");
+                ui.Run.Scenario=3;Wait(ui.Run.Check());
+                Expect(!ui.Ui<Border>("Toast").IsVisible,"withdraw arrival immediately on throttle");
+                ui.Run.Scenario=2;Wait(ui.Run.Check());
+                Expect(ui.Ui<Border>("Toast").IsVisible && ui.Ui<TextBlock>("ToastTitle").Text.Contains("首选"),"new winner replaces toast");
+                ui.Run.Latest.Expires=Util.Now-1;ui.Page(0);Pump();
+                Expect(!ui.Ui<Border>("Toast").IsVisible && ui.Ui<TextBlock>("Headline").Text=="报告已过期","withdraw arrival on expiry");
+                ui.Notify("设置提示","仍然有效");
+                ui.Run.Scenario=0;Wait(ui.Run.Check());
+                Expect(ui.Ui<Border>("Toast").IsVisible && ui.Ui<TextBlock>("ToastTitle").Text=="设置提示","ordinary message survives stock refresh");
                 ui.HideToast();
                 ui.Page(1);Pump();
                 Expect(ui.Ui<StackPanel>("SecondaryPage").Children.Count>0,"history mounted");

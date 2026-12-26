@@ -82,7 +82,7 @@ namespace CapacityWatch {
                     if(args.Length!=0)throw new ArgumentException("unexpected arguments");
                     Core();
                     Gui();
-                    if(passed.Count!=90)throw new Exception("Expected the complete 90-check desktop suite.");
+                    if(passed.Count!=109)throw new Exception("Expected the complete 109-check desktop suite.");
                 }
                 Console.WriteLine(args.Length==0 ? "OK count="+passed.Count+" skipped=0":"OK "+args[0]+" completed");return 0;
             }catch(Exception e){

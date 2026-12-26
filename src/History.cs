@@ -51,12 +51,18 @@ namespace CapacityWatch {
             s.Alert=0;
             if(s.Region!="" && CurrentRegion!="" && s.Region!=CurrentRegion)
                 s=Sample.Bad(Issue.Scope,now,s.Region);
-            if((s.Problem==Issue.None || s.Problem==Issue.Partial) && ScopeKey!="demo") {
+            // A valid expired observation still advances the seen watermark (never LatestGood).
+            bool stale=s.Problem==Issue.Stale && s.Report>0 && !String.IsNullOrEmpty(s.Id);
+            if((s.Problem==Issue.None || s.Problem==Issue.Partial || stale) && ScopeKey!="demo") {
                 if(s.Report<LatestReport)s=Sample.Bad(Issue.Older,now,s.Region);
                 else if(s.Report==LatestReport && LatestReport>0) {
                     var prior=Rows.FirstOrDefault(r=>r.Id==LatestId && r.Report==LatestReport);
-                    if(s.Id==LatestId && prior!=null && Same(s,prior))return s;
-                    s=Sample.Bad(Issue.Protocol,now,s.Region);
+                    if(s.Id!=LatestId || prior==null || !SameLifetime(s,prior))
+                        s=Sample.Bad(Issue.Protocol,now,s.Region);
+                    else if(Same(s,prior))return s;
+                    // Persist the transition into expiry exactly once. A previously expired
+                    // observation never becomes a live row again, even after a restart.
+                    else if(!stale)s=Sample.Bad(Issue.Protocol,now,s.Region);
                 }else if(s.Id==LatestId || Rows.Any(r=>r.Id==s.Id && s.Id.Length>0)){
                     s=Sample.Bad(Issue.Protocol,now,s.Region);
                 }else{
@@ -78,10 +84,12 @@ namespace CapacityWatch {
             if(Rows.Count>180)Rows.RemoveRange(180,Rows.Count-180);
             return s;
         }
+        static bool SameLifetime(Sample a,Sample b) {
+            return a.Region==b.Region && a.Checked==b.Checked && a.Period==b.Period && a.Expires==b.Expires;
+        }
         static bool Same(Sample a,Sample b) {
             return a.A.Status==b.A.Status && a.B.Status==b.B.Status && a.A.Count==b.A.Count &&
-                a.B.Count==b.B.Count && a.Problem==b.Problem && a.Region==b.Region &&
-                a.Checked==b.Checked && a.Period==b.Period && a.Expires==b.Expires;
+                a.B.Count==b.B.Count && a.Problem==b.Problem;
         }
         public static Book Demo(long now) {
             var b=new Book{ScopeKey="demo"};
