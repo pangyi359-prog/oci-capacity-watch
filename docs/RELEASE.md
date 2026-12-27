@@ -1,32 +1,28 @@
-# OCI Capacity Watch 0.4.0
+# OCI Capacity Watch 0.5.0
 
-**Windows x64 · 中文界面 · 本地候选版本**
+[第一次使用](QUICKSTART.md) · [Windows 便携版](PORTABLE.md) · [核验清单](RELEASE-CHECKLIST.md)
 
-## 本版更新
+## 对使用者的影响
 
-- 新增[巡检核对窗口](INSPECT.md)。可在本地模式下从「巡检记录」进入，或使用 `--inspect` 独立打开。无需 SDK，不使用主窗口锁和持久化目录。
-- 区分上游巡检、有效报告、有货可选、登记创建尝试。查看过去 24 小时的分布、异常轮次、间隔和重复标识。读取失败或报告过期时隐藏当前数量。
-- 支持手动重新读取及取消。文件写入中、来源冲突或状态未同步时停止合并。
-- 修正历史文件本身可用、临时替换文件却因附加后缀超出 Windows 路径限制的问题。已有文件格式、提交记录和云端调用保持不变。
-- 连接助手对无法判定的订阅明确提示。仅可监控时不把缺少字段解释为付费或免费。
+- 增加 **windows-x64-portable** 版本，完整解压后双击主程序。包含经过固定摘要核对的 CPython 3.12.16、OCI SDK 2.195.1 和相关依赖。基础版仍可独立使用演示和本地报告。
+- 快速开始提供离线演示、本机报告和 OCI 连接三条路径。可切换中英文。内置环境自动填入，连接前显示授权范围。提供离线包自检。
+- 多区域看板可以保存四个来源。来源串行读取，延续同一范围的退避记录。无自动创建或外部转发。退出前请暂停。
+- 新增按检查时间分组的趋势统计。无样本、查询失败、两档无货和两档优先级有独立显示。
+- 可为内置环境下的单一 OCI 持续监控开启会话级[外部提醒](FORWARDING.md)。默认关闭，不保存账号口令，未确认时停止。手动暂停和异常暂停都会解除转发授权。
+- 监控期间禁用「立即检查」。暂停后可单独手动读取，不触发创建或外部转发。多区域看板与主窗口共用同一来源时，双方都允许才发出本地提醒。
+- 延续巡检核对、Windows 通知和一次性授权。自动创建仍默认关闭。只要不能证明零费用，就不要启用。
 
-## 延续 0.3 的功能
+## 升级与回退
 
-- 连接助手按需读取可用域。用户选择后填写表单，账号、区域或解释器变化时撤下旧检查结果。
-- 大阪 A1 初查将主区域、订阅、配额和未核价分开显示。只有在用户确认时读取，不开启监控和实例提交。
-- 增加可选的 SDK 安装助手，支持哈希锁定的 PyPI 二进制包和完整本地 wheel 集。安装不会覆盖已有目录。
-- 演示库存使用醒目标记。设置页增加顶部保存入口，适合高度较小的显示器。
-- 提供[中文快捷指南](QUICKSTART.md)与[英文使用说明](../README.en.md)。
+1. 如果旧版 Capacity Watch 正在工作，请在合适的维护窗口先暂停它，核对未决请求。不要停止或重启提供报告的其他监控程序。
+2. 将新版本解压到独立空目录，保留旧程序。0.2 至 0.5 的主窗口共享本机 `v2` 数据和单窗口锁。提交记录在同级的 `once` 目录。禁止为重试回滚、覆盖或删除该目录和历史记录。
+3. 更新后在「快速开始」检查内置环境，重新核对来源。曾经使用手动安装环境的用户仍可显式选择内置环境并保存。修改目录时重新确认程序路径。新版本不会根据上次状态自动恢复云端查询或授权。
+4. 回退只切换程序文件。停止新版本后打开经过核对的旧版，选择旧版支持的可信环境，保留所有历史记录。旧版不识别多区域、语言和外部转发功能。未决请求必须先人工核对。
 
-## 升级或回退
+## 发布与验证
 
-1. 先暂停监控并退出旧版本。确认没有授权或未决的实例请求。使用不同的解压目录保留旧程序。
-2. 0.2 至 0.4 主看板共享用户目录 v2 和单窗口锁。一次提交记录仍在同级 once 目录。切换版本不会重新开放已占用的名额。不要回滚任何业务数据或删除锁。
-3. 0.4 与 0.3 的依赖锁相同，沿用 `sdk-0.3.0` 专用环境。若它已经存在，核对其可信来源与依赖再使用。升级后再次检查数据源、区域与配置。只有手动确认才会发生云端查询。
-4. 如需回退，先关闭新版本，再打开经验证的原始程序包。仅回退程序文件。结果不明时停止操作，先向管理员核对。
+只将带有可核对发布者签名和独立验收证据的文件作为正式下载。未签名候选用于隔离评估。当前源码支持离线回归，真实云端、最终费用、邮件和机器人投递均需要单独证据。
 
-本版不承诺真实云端库存、创建成功、最终费用、Windows 横幅展示或所有租户兼容性。创建仍默认关闭。发布者应在签名和最终打包后重新核对哈希，见[发布检查表](RELEASE-CHECKLIST.md)。
+## English
 
-## English summary
-
-Version 0.4 adds a standalone read-only status and JSONL inspector, a 24-hour chart and explicit attempt counters. History writes use short transaction names. The SDK lock remains unchanged. Close the previous main dashboard before switching versions. Keep the existing history and one-shot records intact. This local candidate has not been published.
+Version 0.5.0 adds a Windows x64 portable package with CPython and the OCI SDK, a bilingual first-run experience, an offline package check, a four-source comparison board, history by time window and opt-in session alerts. No auto-create or external delivery is enabled by default. Extract to a new folder. Preserve all history and one-shot records when switching versions. Release acceptance requires separate package and publisher checks.

@@ -82,21 +82,21 @@ namespace CapacityWatch {
         public RunInspector(string state,string log,bool preview=false) {
             statusPath=state;logPath=log;demo=preview;
             var work=SystemParameters.WorkArea;
-            Window=new Window{Title="巡检核对   ·   OCI Capacity Watch",Width=Math.Min(1040,work.Width-12),
+            Window=new Window{Title=L.T("巡检核对   ·   OCI Capacity Watch"),Width=Math.Min(1040,work.Width-12),
                 Height=Math.Min(790,work.Height-12),MinWidth=Math.Min(790,work.Width-12),MinHeight=Math.Min(520,work.Height-12),
                 WindowStartupLocation=WindowStartupLocation.CenterScreen,UseLayoutRounding=true,
                 Background=B("#F2F6FB"),FontFamily=new FontFamily("Microsoft YaHei UI"),FontSize=14};
             var shell=new DockPanel{Background=Window.Background};
-            Refresh=Command("ReloadLocal","重新读取",true);
-            Cancel=Command("CancelRead","取消读取",false);
+            Refresh=Command("ReloadLocal",L.T("重新读取"),true);
+            Cancel=Command("CancelRead",L.T("取消读取"),false);
             Refresh.Click+=async delegate {await Reload();};
             Cancel.Click+=delegate {if(pending!=null)pending.Cancel();};
             Cancel.Visibility=Visibility.Collapsed;
             var brand=Inline();
             Add(brand,new Border{Background=B(Blue),Child=Paint.Icon(Paint.NavArt[1],"#FFFFFF",20),
                 Padding=new Thickness(9),CornerRadius=new CornerRadius(10)});
-            Add(brand,Text("巡检核对",20,Ink,true),11);
-            Add(brand,Pill(preview?"模拟数据":"仅本机读取",preview?Gold:Blue,preview?"#FFF1D8":"#E8F0FF"),12);
+            Add(brand,Text(L.T("巡检核对"),20,Ink,true),11);
+            Add(brand,Pill(preview?L.T("模拟数据"):L.T("仅本机读取"),preview?Gold:Blue,preview?"#FFF1D8":"#E8F0FF"),12);
             var actions=Inline();Add(actions,capture,0,0,15);Add(actions,Refresh);Add(actions,Cancel);
             var head=new Border{Child=Right(brand,actions),Padding=new Thickness(24,13,24,13),
                 Background=Brushes.White,BorderBrush=B("#D9E2EF"),BorderThickness=new Thickness(0,0,0,1)};
@@ -138,7 +138,7 @@ namespace CapacityWatch {
         internal async Task Reload() {
             if(Busy || closed || demo)return;
             timer.Stop();result=null;freshDrawn=false;
-            Message("正在核对本机巡检记录","正在比较状态与日志，统计期间不会查询云端。",true);
+            Message(L.T("正在核对本机巡检记录"),L.T("正在比较状态与日志，统计期间不会查询云端。"),true);
             Refresh.Visibility=Visibility.Collapsed;Cancel.Visibility=Visibility.Visible;
             var src=new CancellationTokenSource();
             pending=src;
@@ -150,11 +150,11 @@ namespace CapacityWatch {
                 if(closed)return;
                 result=data;Draw(data,Util.Now);timer.Start();
             } catch(OperationCanceledException) {
-                if(!closed)Message("已取消读取","没有更改源文件。可随时重新读取。",false);
+                if(!closed)Message(L.T("已取消读取"),L.T("没有更改源文件。可随时重新读取。"),false);
             } catch(RunDataError ex) {
-                if(!closed)Message("未能核对本轮数据",ex.Message,false);
+                if(!closed)Message(L.T("未能核对本轮数据"),ex.Message,false);
             } catch {
-                if(!closed)Message("无法读取完整记录","请检查文件是否可读、格式是否为 UTF-8，以及状态与日志是否来自同一来源。",false);
+                if(!closed)Message(L.T("无法读取完整记录"),L.T("请检查文件是否可读、格式是否为 UTF-8，以及状态与日志是否来自同一来源。"),false);
             } finally {
                 pending=null;src.Dispose();Refresh.Visibility=Visibility.Visible;Cancel.Visibility=Visibility.Collapsed;
             }
@@ -183,8 +183,8 @@ namespace CapacityWatch {
         static FrameworkElement Lines(RunHistory data) {
             var panel=new StackPanel();
             var legend=Inline();
-            Key(legend,"两档缺货",No);Key(legend,"有货可选",Yes);Key(legend,"未确认",Lag);Key(legend,"无记录","#DDE5F2");
-            Add(panel,Right(Text("过去 24 小时",16,Ink,true),legend));
+            Key(legend,L.T("两档缺货"),No);Key(legend,L.T("有货可选"),Yes);Key(legend,L.T("未确认"),Lag);Key(legend,L.T("无记录"),"#DDE5F2");
+            Add(panel,Right(Text(L.T("过去 24 小时"),16,Ink,true),legend));
             var chart=new Tiles{Rows=1,Columns=24,Height=73};
             int max=Math.Max(1,data.Hours.Max(h=>h.Total));
             for(int i=0;i<24;i++) {
@@ -198,14 +198,14 @@ namespace CapacityWatch {
                     if(h.BothEmpty>0)bar.Children.Add(new Border{Background=B(No),Height=Math.Max(3,unit*h.BothEmpty)});
                 } else bar.Children.Add(new Border{Background=B("#DDE5F2"),Height=3});
                 string hint=Util.At(begin,"MM-dd HH:mm")+" – "+Util.At(begin+3600,"HH:mm")+
-                    "\n巡检 "+h.Total+" 次    缺货 "+h.BothEmpty+" 次\n首选 "+h.Preferred+" 次    备选 "+h.Fallback+" 次    未确认 "+h.Unknown+" 次";
+                    L.T("\n巡检 ")+h.Total+L.T(" 次    缺货 ")+h.BothEmpty+L.T(" 次\n首选 ")+h.Preferred+L.T(" 次    备选 ")+h.Fallback+L.T(" 次    未确认 ")+h.Unknown+L.S(" 次","");
                 var tile=new Border{Child=bar,Background=Brushes.Transparent,ToolTip=hint};
                 System.Windows.Automation.AutomationProperties.SetName(tile,hint);Add(chart,tile,2,0,2);
             }
             Add(panel,chart,0,9);
             var marks=new Grid();
             for(int i=0;i<=4;i++){
-                var t=Text(i==4?"核对时":i==0?"24 小时前":(24-i*6)+" 小时前",11,Quiet);
+                var t=Text(i==4?L.T("核对时"):i==0?L.T("24 小时前"):(24-i*6)+L.T(" 小时前"),11,Quiet);
                 t.HorizontalAlignment=i==4?HorizontalAlignment.Right:i==0?HorizontalAlignment.Left:HorizontalAlignment.Center;
                 marks.ColumnDefinitions.Add(new ColumnDefinition{Width=i==0||i==4?new GridLength(.5,GridUnitType.Star):new GridLength(1,GridUnitType.Star)});
                 if(i==0 || i==4)t.Width=65;
@@ -214,24 +214,24 @@ namespace CapacityWatch {
             }
             Add(panel,marks,0,4);
             var d=data.Day;
-            Add(panel,Text("巡检 "+N(d.Total)+" 次      有效 "+N(d.Good)+" 次      首选可用 "+N(d.Preferred)+
-                " 次      备选可用 "+N(d.Fallback)+" 次      未确认 "+N(d.Unknown)+" 次",13,Ink),0,10);
+            Add(panel,Text(L.T("巡检 ")+N(d.Total)+L.T(" 次      有效 ")+N(d.Good)+L.T(" 次      首选可用 ")+N(d.Preferred)+
+                L.T(" 次      备选可用 ")+N(d.Fallback)+L.T(" 次      未确认 ")+N(d.Unknown)+L.S(" 次",""),13,Ink),0,10);
             return Card(panel);
         }
         static FrameworkElement Notes(RunHistory data,bool fresh) {
             var p=new StackPanel();var last=data.Last;
-            Add(p,Text("如何判断当前状态",16,Ink,true));
-            Add(p,Text(fresh?"末行关键字段一致。请看下轮时间是否更新，以判断监控是否持续。":
-                "这份快照已过期或时钟改变。请重新读取，不要依据旧结果操作。",13,fresh?Quiet:Gold),0,10);
-            Add(p,Text(last.QuoteMissing?"至少一档缺少费用凭据，无法确认整机免费。":"此页不核价，容量和配额无法证明零费用。",13,Gold),0,8);
-            Add(p,Text(last.PriorUnresolved?"早期请求未取得最终状态，请先核对历史记录。":"登记一次不代表实例已创建。结果未知时请先对账。",13,Quiet),0,8);
-            Add(p,Text("记录间隔超过两倍周期 "+N(data.All.Gaps)+" 次，重复标识 "+N(data.Duplicates)+" 次。",12,Quiet),0,10);
+            Add(p,Text(L.T("如何判断当前状态"),16,Ink,true));
+            Add(p,Text(fresh?L.T("末行关键字段一致。请看下轮时间是否更新，以判断监控是否持续。"):
+                L.T("这份快照已过期或时钟改变。请重新读取，不要依据旧结果操作。"),13,fresh?Quiet:Gold),0,10);
+            Add(p,Text(last.QuoteMissing?L.T("至少一档缺少费用凭据，无法确认整机免费。"):L.T("此页不核价，容量和配额无法证明零费用。"),13,Gold),0,8);
+            Add(p,Text(last.PriorUnresolved?L.T("早期请求未取得最终状态，请先核对历史记录。"):L.T("登记一次不代表实例已创建。结果未知时请先对账。"),13,Quiet),0,8);
+            Add(p,Text(L.T("记录间隔超过两倍周期 ")+N(data.All.Gaps)+L.T(" 次，重复标识 ")+N(data.Duplicates)+L.T(" 次。"),12,Quiet),0,10);
             return Card(p);
         }
         static FrameworkElement Errors(RunHistory data) {
             var panel=new StackPanel();
-            Add(panel,Right(Text("最近未确认的巡检",16,Ink,true),Pill(N(data.All.Unknown)+" 次",Gold,"#FFF3E0")));
-            if(data.LatestIssues.Count==0)Add(panel,Text("这段记录里没有未确认的巡检。",13,Quiet),0,16);
+            Add(panel,Right(Text(L.T("最近未确认的巡检"),16,Ink,true),Pill(N(data.All.Unknown)+L.S(" 次",""),Gold,"#FFF3E0")));
+            if(data.LatestIssues.Count==0)Add(panel,Text(L.T("这段记录里没有未确认的巡检。"),13,Quiet),0,16);
             foreach(RunRow row in data.LatestIssues.Take(4)) {
                 Add(panel,Right(Text(When(row.Time),13,Quiet),Text(row.Problem,13,Gold)),0,8);
             }
@@ -243,40 +243,40 @@ namespace CapacityWatch {
             var last=data.Last;
             freshDrawn=IsFresh(now);
             bool show=freshDrawn && last.Good;
-            capture.Text="本机时间  "+When(data.ReadAt);
+            capture.Text=L.T("本机时间  ")+When(data.ReadAt);
             var left=new StackPanel();
             var meta=Inline();Add(meta,Paint.Icon(Paint.NavArt[5],"#BFD6FF",16));
-            Add(meta,Text(data.Region+"    /    "+(demo?"演示快照":freshDrawn?"最近一次上游报告":"历史快照"),13,"#DEE9FF",true),8);
+            Add(meta,Text(data.Region+"    /    "+(demo?L.T("演示快照"):freshDrawn?L.T("最近一次上游报告"):L.T("历史快照")),13,"#DEE9FF",true),8);
             Add(left,meta);
-            Add(left,Text(freshDrawn?data.Decision(now):"报告过期，当前状态未知",23,"#FFFFFF",true),0,7);
-            Add(left,Text("上游检查  "+Util.At(last.Time,"yyyy-MM-dd HH:mm:ss")+"     ·     周期 "+last.Interval+" 秒",13,"#E7EFFF"),0,6);
-            Add(left,Text("当轮报告  "+(last.Good?When(last.Observation.Report):"未确认")+"     ·     "+
-                (freshDrawn?last.Outcome:"已隐藏当轮库存"),13,"#DAEBFF"),0,3);
+            Add(left,Text(freshDrawn?data.Decision(now):L.T("报告过期，当前状态未知"),23,"#FFFFFF",true),0,7);
+            Add(left,Text(L.T("上游检查  ")+Util.At(last.Time,"yyyy-MM-dd HH:mm:ss")+L.T("     ·     周期 ")+last.Interval+L.T(" 秒"),13,"#E7EFFF"),0,6);
+            Add(left,Text(L.T("当轮报告  ")+(last.Good?When(last.Observation.Report):L.T("未确认"))+"     ·     "+
+                (freshDrawn?last.Outcome:L.T("已隐藏当轮库存")),13,"#DAEBFF"),0,3);
             var choices=new StackPanel();var observation=last.Observation;
-            Add(choices,Target("首选 · 1 核 6 GB",show?observation.A.Summary():"待确认",show && observation.Winner()==1));
-            Add(choices,Target("备选 · 1 核 2 GB",show?observation.B.Summary():"待确认",show && observation.Winner()==2),0,8);
+            Add(choices,Target(L.T("首选 · 1 核 6 GB"),show?observation.A.Summary():L.T("待确认"),show && observation.Winner()==1));
+            Add(choices,Target(L.T("备选 · 1 核 2 GB"),show?observation.B.Summary():L.T("待确认"),show && observation.Winner()==2),0,8);
             var hero=Card(Right(left,choices),22);
             hero.Padding=new Thickness(22,17,22,17);hero.BorderThickness=new Thickness(0);
             hero.Background=new LinearGradientBrush(Paint.Color("#142E5B").Color,Paint.Color("#235FDB").Color,12);
             Add(body,hero);
             var m=new Tiles{Rows=1,Columns=4};
-            Add(m,Metric("留存巡检",N(data.All.Total),Util.At(data.First.Time,"yyyy-MM-dd")+" 起",Ink),0,0,5);
-            Add(m,Metric("有效报告",N(data.All.Good),"双档缺货 "+N(data.All.BothEmpty)+" 次",Blue),5,0,5);
-            Add(m,Metric("有货可选",N(data.All.Available),"未确认 "+N(data.All.Unknown)+" 次",data.All.Available>0?Green:Ink),5,0,5);
-            Add(m,Metric("登记创建尝试",data.OrderCount,"末次读数，非成功台数",data.OrderCount=="0"?Ink:Gold),5);
+            Add(m,Metric(L.T("留存巡检"),N(data.All.Total),Util.At(data.First.Time,"yyyy-MM-dd")+L.T(" 起"),Ink),0,0,5);
+            Add(m,Metric(L.T("有效报告"),N(data.All.Good),L.T("双档缺货 ")+N(data.All.BothEmpty)+L.S(" 次",""),Blue),5,0,5);
+            Add(m,Metric(L.T("有货可选"),N(data.All.Available),L.T("未确认 ")+N(data.All.Unknown)+L.S(" 次",""),data.All.Available>0?Green:Ink),5,0,5);
+            Add(m,Metric(L.T("登记创建尝试"),data.OrderCount,L.T("末次读数，非成功台数"),data.OrderCount=="0"?Ink:Gold),5);
             Add(body,m,0,12);
             Add(body,Lines(data),0,12);
             var lower=new Tiles{Rows=1,Columns=2};
             Add(lower,Errors(data),0,0,6);Add(lower,Notes(data,freshDrawn),6);
             Add(body,lower,0,12);
-            Add(body,Text("本页仅读取指定文件，不会查询云端、发送提醒或创建实例。数据不会自动更新，可按 F5 重新读取。",13,Quiet),1,11);
+            Add(body,Text(L.T("本页仅读取指定文件，不会查询云端、发送提醒或创建实例。数据不会自动更新，可按 F5 重新读取。"),13,Quiet),1,11);
         }
     }
     internal sealed partial class Dashboard {
         void InspectHistory() {
             if(Run.Options.Mode!=Modes.Local || closing || BusyAction)return;
             string state=Run.Options.LocalFile;
-            var picker=new OpenFileDialog {Title="选择同一来源的巡检日志（只读）",Filter="JSON Lines 日志|*.jsonl",
+            var picker=new OpenFileDialog {Title=L.T("选择同一来源的巡检日志（只读）"),Filter=L.T("JSON Lines 日志|*.jsonl"),
                 CheckFileExists=true,Multiselect=false,RestoreDirectory=true,DereferenceLinks=false};
             if(picker.ShowDialog(Window)!=true || closing || BusyAction || Run.Options.Mode!=Modes.Local ||
                Run.Options.LocalFile!=state)return;

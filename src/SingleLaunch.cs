@@ -45,8 +45,8 @@ namespace CapacityWatch {
             return d;
         }
         public string Summary() {
-            return Name+"  ·  租户 "+Account+"  ·  子网 "+Subnet+"  ·  镜像 "+Image+
-                "\nSSH 公钥摘要 "+Login+"  ·  "+(Nsg==""?"不附加 NSG":"NSG "+Nsg)+"  ·  "+(Public?"分配临时公网 IPv4":"只使用私网地址")+"  ·  有效至 "+Util.At(Expires,"MM-dd HH:mm:ss")+"（本机时间）";
+            return Name+L.T("  ·  租户 ")+Account+L.T("  ·  子网 ")+Subnet+L.T("  ·  镜像 ")+Image+
+                L.T("\nSSH 公钥摘要 ")+Login+"  ·  "+(Nsg==""?L.T("不附加 NSG"):"NSG "+Nsg)+"  ·  "+(Public?L.T("分配临时公网 IPv4"):L.T("只使用私网地址"))+L.T("  ·  有效至 ")+Util.At(Expires,"MM-dd HH:mm:ss")+L.T("（本机时间）");
         }
     }
 
@@ -147,6 +147,7 @@ namespace CapacityWatch {
                 string payload=Util.Json().Serialize(new {version=1,nonce=nonce,region=c.Region,domain=c.Domain,
                     profile=c.Profile,fd=c.Fault,targets=c.Targets(),permit=path,pin=pin,
                     operation=submit?"attempt":"preflight",confirmed=checksum,trigger=trigger,ram=ram});
+                using(var runtime=Portable.For(c))
                 using(var p=new Process()) {
                     p.StartInfo=Sources.IsolatedPython(c,dir,Path.Combine(dir,"bridge","one_shot.py"));
                     if(stop.IsCancellationRequested)return new Decision("cancelled");

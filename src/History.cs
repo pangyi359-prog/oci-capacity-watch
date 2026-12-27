@@ -127,6 +127,10 @@ namespace CapacityWatch {
         public void SaveSettings(Settings c) {
             Atomic(Path.Combine(DirectoryPath,"preferences.json"),Util.Json().Serialize(c));
         }
+        internal void Remember(string name,string value) {
+            if(name!="language.txt" && name!="welcome.txt" && name!="regions.json")throw new ArgumentException();
+            Atomic(Path.Combine(DirectoryPath,name),value);
+        }
         public Settings SettingsOrDemo() {
             string file=Path.Combine(DirectoryPath,"preferences.json");
             if(!File.Exists(file))return new Settings();

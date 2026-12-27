@@ -1,0 +1,36 @@
+OCI Capacity Watch   /   快速开始   /   Quick start
+
+Windows x64 · .NET Framework 4.8
+
+先确认你拿到的版本
+查看 BUILD.txt。unsigned local candidate 为未签名的本地测试包。
+只使用来自可信渠道、摘要与发布者信息相符的包。请遵守 Windows 安全提示。
+
+1   完整解压 ZIP 到本机新目录。不要在压缩包内双击或单独复制 EXE。
+2   双击 CapacityWatch.exe。无需管理员权限。左下角可切换语言。
+3   首次选「打开演示」，切换「两档暂无库存」和「首选有货」体验提醒。
+4   已有监控程序可选「读取本地报告」，只读打开兼容的 status.json。
+5   便携版含 Python 和 SDK。选择「离线自检」，通过后可进入「设置连接」。
+    展开「第一次连接？」查看配置方法。需要本人已有的 OCI API 配置。
+    保存不会发出请求。确认后点击「立即检查」或「开始监控」。
+
+不要运行 ocw-runtime 里的 python.exe。不要发送私钥、配置或个人日志。
+外部提醒与自动创建默认关闭。库存和限额均不能证明免费。
+应用打开时才监控。关闭程序即停止，已发送的请求无法撤回。
+
+自检失败请重新完整解压到本机短路径。保留原有历史和 once 记录。
+查看 docs\QUICKSTART.md 和 docs\CONNECT.md 获取更多说明。
+
+English
+
+Check BUILD.txt and the independently published hash and publisher information.
+An unsigned local candidate is for authorized review only. Respect Windows security warnings.
+Extract the whole ZIP to a new local folder and open CapacityWatch.exe as a standard user.
+Click English at the lower left. Try Open demo, then change the scenario.
+A local report reads a compatible status.json without contacting OCI.
+The portable edition includes Python and the OCI SDK. Run Check package, then Set up OCI.
+Use your own OCI profile. Saving does not query the cloud. Confirm a query separately.
+If the package check fails, unpack again to a short, empty local path.
+Keep your local history and once records. Never share your keys, config or private logs.
+Forwarding and auto-create start off. Capacity does not establish free eligibility.
+Closing stops checks. Previously sent requests cannot be recalled. See README.en.md.

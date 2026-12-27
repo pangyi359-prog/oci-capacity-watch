@@ -1,0 +1,528 @@
+# Chinese UI literal	English UI literal
+工作区	WORKSPACE
+快速开始	Quick start
+仅监控	Watch only
+保存并返回概览	Save & return
+立即检查	Check now
+开始监控	Start watch
+监控概览	Overview
+等待首次报告	Waiting for a report
+模拟库存	Sample
+巡检开始	Check started
+报告生成	Reported at
+下次检查	Next check
+模拟场景	Scenario
+两档暂无库存	Both empty
+备选有货	Fallback ready
+首选有货	Primary ready
+请求限流	Rate limit
+连接超时	Timeout
+返回不完整	Incomplete
+监控规格	Shapes to watch
+查看记录  ›	History  ›
+巡检趋势	Recent checks
+默认关闭	Off by default
+大阪 A1  ·  仅创建一台	Osaka A1  ·  One instance
+启用仅对本次会话有效。关窗、暂停或修改连接都会解除授权。已经提交的请求无法撤回。	Approval ends when you close, pause or change connection. You cannot recall a request already sent.
+01    优先创建	01    First choice
+02    首选明确缺货时	02    If primary is empty
+03    创建请求上限	03    Launch limit
+1 次  ·  不重发	Once  ·  No retry
+大阪条件初查  →	Check Osaka  →
+创建前检查	Before you launch
+一次性核价单  ·  .ocw	Single-use cost approval  ·  .ocw
+选择文件	Choose file
+核价单路径	Approval file
+复核公钥指纹  ·  通过独立可信渠道核对的 64 位 SHA-256	Reviewer key fingerprint  ·  Verify the 64 hex characters independently
+复核公钥 SHA-256	Reviewer key SHA-256
+我已核对账户与费用，确认只有本程序可创建，允许本次监控遇到合格库存时提交一次。	I verified the account and price. This is the sole launcher. Allow one eligible request this session.
+1   核对凭据与云端	1   Verify evidence
+2   本次启用	2   Enable once
+停用自动创建	Disable
+离线演练	Dry run
+核价与授权说明	Price review and consent
+仅支持 OCI 直连。需独立复核人确认未升级免费账户、两档价格、镜像、50 GB 平衡引导卷、网络和历史请求，按 docs/AUTO.md 签发核价单。签名验证来源，不能替 Oracle 保证账单。	OCI mode only. An independent reviewer verifies the non-upgraded free account, both prices, image, 50 GB balanced boot disk, network and prior requests before issuing the approval in docs/AUTO.md. A signature authenticates the reviewer. Oracle determines charges.
+程序会复查云端状态。证据不足或结果不明时停止创建。授权只保存在内存，本机的提交记录跨重启保留。	The app rechecks cloud state and stops if evidence or results are uncertain. Approval lives in memory. The submission record survives restarts.
+选择数据来源	Choose a source
+先用模拟场景了解界面	Explore a sample first
+概览页可切换有货、缺货、限流和超时等场景。演示不联网，不读取账户，不发送系统通知，记录仅存于内存。	Try stock changes, throttling and timeouts on Overview. The demo runs in memory with no network, account access or Windows notifications.
+本地容量报告	Local capacity report
+选择兼容的 status.json。只读取文件，不接管上游程序，也不会额外向 OCI 查询。文件内容必须符合《使用指南》中的规格约定。	Open a compatible status.json file. The viewer only reads the file. It leaves the writer alone and makes no OCI calls. Use the shape mapping in Guide.
+报告位置	Report file
+选择文件…	Choose file…
+每 10 秒复读一次。同一报告只记一次。保存后仍需手动开始监控。	Rereads every 10 seconds and counts each report once. Start monitoring after saving.
+01     连接账户	01     Account
+使用 OCI SDK 直接查询	Query with the OCI SDK
+便携版已含查询组件。请准备个人 OCI 配置文件 ~/.oci/config。连接需单独确认，请勿粘贴密钥或令牌。	The portable ZIP includes the SDK. Prepare your ~/.oci/config file. Confirm connections separately. Never paste a key or token here.
+查询环境  ·  推荐使用便携包内置组件	Runtime  ·  Bundled components recommended
+浏览…	Browse…
+使用内置环境	Use bundled
+Python 解释器路径	Python executable
+配置名称	Profile
+区域 · 与配置保持一致	Region · must match profile
+区域	Region
+读取可用域	Read ADs
+大阪条件初查	Osaka check
+取消检查	Cancel
+连接助手	Connection guide
+按需读取  ·  不创建资源	On demand  ·  Read only
+填入可用域	Use AD
+选择本次查询的可用域	Choose an availability domain
+主区域	Home region
+订阅	Subscription
+A1 配额	A1 limit
+费用	Price
+未核价。库存、月度计费用量和账单需另外确认。	Unverified. Check capacity, monthly usage and billing separately.
+02     监控范围	02     Scope
+选择可用域和两档规格	Pick an AD and two shapes
+完整可用域 · 含租户前缀	Full AD · include tenancy prefix
+完整可用域	Availability domain
+例如 EXAMPLE:AP-OSAKA-1-AD-1。请复制自己的完整名称。	Copy the whole AD name, e.g. EXAMPLE:AP-OSAKA-1-AD-1.
+故障域	Fault domain
+不指定	Any
+标准 Flex 规格名称	Standard Flex shape
+内存 (GB)	Memory (GB)
+首选	Primary
+备选	Fallback
+首选规格	Primary shape
+首选核心数	Primary OCPUs
+首选内存	Primary memory
+备选规格	Fallback shape
+备选核心数	Fallback OCPUs
+备选内存	Fallback memory
+检查间隔（秒）	Check interval (s)
+检查间隔秒数	Check interval in seconds
+60–3600 秒，异常时自动延长	60–3,600 seconds with backoff on errors
+到货提醒	Alerts
+当可选规格从无货变为有货，或优先规格改变时提醒	Notify when a shape becomes available or the preferred choice changes
+同时播放系统提示音	Also play the Windows sound
+仅在应用运行期间提醒。演示模式只预览应用内提示，Windows 的通知设置可能影响系统横幅。	Alerts require an open app. Demo alerts stay in the window. Windows settings may hide banners.
+取消	Cancel
+保存将暂停当前监控	Saving pauses the watch
+关闭提示	Dismiss
+使用 --report 状态.json 或 --inspect 状态.json 巡检.jsonl。请选择本机文件。	Use --report status.json or --inspect status.json checks.jsonl with local files.
+本用户已有查看窗口打开，或本地数据目录暂时不可用。	Another window is open or the local data folder is unavailable.
+偏好文件无法读取，已切换至离线演示。原文件保留。	Could not read preferences. Using the offline demo. Original file preserved.
+找不到有效的本地报告。请选择普通本机目录内的 JSON 文件。	Choose a local JSON report in a regular folder.
+配置提示	Preferences
+无法打开查看器。请核对本机目录权限、应用文件及 .NET Framework 4.8。	Could not start. Check folder permissions, app files and .NET Framework 4.8.
+核价证据缺失或配置可能产生费用。	Missing price evidence or a possible charge.
+账户、配置名、主区域、规格或可用域与核价单不一致。	Account, profile, home region, shape or AD differs from the approval.
+复核指纹或签名不匹配，请用独立渠道核实。	Signature or fingerprint mismatch. Verify independently.
+核价已过期、跨月或时钟有误，需重新核价。	Review expired, changed billing month or clock issue. Review pricing again.
+核价单格式或路径无效。	Invalid approval file or path.
+请核对解释器、程序文件和 OCI 配置。	Check the runtime, app files and OCI profile.
+子网、安全组、地址或 SSH 公钥不符合计划。	Subnet, security group, IP or SSH public key differs from the plan.
+镜像来源或 A1 兼容性未经确认。	Image source or A1 compatibility unconfirmed.
+订阅可能收费，已过期或无法核实。仅有剩余额度无法放行。	Subscription may incur charges, is expired or cannot be verified. Remaining quota alone is insufficient.
+配额不足、已有用量或计量不完整。	Insufficient quota, existing usage or incomplete metering.
+认证失败或查询权限不足，不要为了创建而开放管理权限。	Check credentials and read permissions. Do not grant admin access.
+仍有创建或待定任务，请先完成历史核对。	Pending work or previous launch detected. Reconcile history first.
+发现已有实例或云盘，已停止创建。	Found an existing instance or disk. Launch stopped.
+第二次库存复查或云端清单不完整、重复或过期。	Capacity recheck or inventory is incomplete, duplicated or stale.
+云端限流或超时，请稍后重新检查。	Throttled or timed out. Recheck later.
+不能持久保存本机请求记录，请检查存储并核对曾提交的请求。	Cannot persist submissions. Verify local storage and prior requests.
+操作已取消。	Cancelled.
+存在提交记录或结果不确定。请核对 OCI 实例、云盘和工作请求。不会再次提交。	Submission recorded or outcome uncertain. Verify instances, disks and work requests. No resend.
+未能完成复核。请核对权限、网络与核价资料。	Check permissions, connection and cost approval.
+已撤销本次授权。	Session approval revoked.
+已停用自动创建。如需继续，可单独开启监控。	Auto-create is off. Start a watch separately to continue.
+将额外查询主区域、区间、订阅、用量、限额、实例、卷、网络、镜像和工作请求。将核对核价单，暂不创建资源。允许本次预检吗？	Read home region, compartments, subscriptions, usage, limits, instances, disks, network, image and work requests. This preflight checks the cost approval without creating resources. Continue?
+确认核价与资源查询	Confirm price and resource checks
+将按核价单在大阪根区间创建一台 A1。首选 1 核 6 GB，仅在首选明确缺货时用 1 核 2 GB。	Launch one A1 in the Osaka root compartment per approval. Prefer 1 OCPU / 6 GB. Use 1 OCPU / 2 GB only after explicit primary shortage.
+\n50 GB 平衡引导卷，不修改网络规则。	\n50 GB balanced boot volume. Network rules unchanged.
+\n有效计划 SHA-256（请与复核人逐项核对）\n	\nEffective plan SHA-256 (verify all details independently)\n
+\n\n此操作可真实分配云资源。核价和额度检查无法代替 Oracle 最终账单。若有任何费用疑问请选择“否”。	\n\nThis can allocate real resources. Price and limit checks cannot guarantee a zero bill. Choose No if in doubt.\n
+启用后不再逐次询问，提交结果不明也不会自动重试。\n\n确认本次启用吗？	Enabling permits one unattended request. No retry on uncertainty.\n\nEnable for this session?
+最后确认 · 允许一次真实创建	Final consent · One real launch
+选 	Use\s
+等待	Wait
+两档模拟结果  ·  首选有货 → 	Simulation  ·  Primary ready →\s
+    仅备选有货 → 	    Fallback only →\s
+\n两档无货 → 	\nBoth empty →\s
+    首选未知 → 	    Primary unknown →\s
+    联网 0 次  ·  提交 0 次	    Network 0  ·  Launches 0
+授权已到期或监控已暂停，自动创建已停用。	Approval expired or watch paused. Auto-create disabled.
+创建复查中	Launch check
+自动创建已启用	Launch armed
+创建已锁定	Launch locked
+复查与提交中	Submitting
+正在核对	Checking
+已锁定	Locked
+已启用 · 仅本次	Armed once
+待手动启用	Off
+正在复查云端清单与最新库存。提交后不自动重试。	Rechecking resources and capacity. No automatic retry.
+验证签名并读取账户、用量、资源与权限。本步骤不创建。	Checking signature, account, usage, resources and access. No launch.
+本次授权已生效，符合条件时将尝试一次真实创建。\n	Armed for one eligible launch this session.\n
+预检通过，尚未启用。\n	Preflight complete. Awaiting approval.\n
+当前不可启用。请先在“连接设置”保存大阪 OCI 直连和两档 A1 配置。离线演示和本地报告只可查看。	Save an Osaka OCI connection with both A1 options first. Local and demo modes can only display data.
+请先暂停监控，再选择复核人签发的核价单。	Pause monitoring before choosing the reviewer's cost approval.
+选取核价单并核对独立复核指纹，然后进行云端预检。第一步不会创建实例。	Choose the approval and check the independent fingerprint. The first step reads cloud data only.
+OCI 已受理 1 核 	OCI accepted 1 OCPU /\s
+ GB 的请求，实例摘要 	 GB. Instance digest\s
+。请在控制台确认运行状态。不会再提交。	. Verify state in the console. No further submissions.
+创建请求已受理	Launch accepted
+需要人工核对	Check manually
+OCI 已受理一次请求	OCI accepted one request
+请核对 OCI 请求	Check OCI request
+请在 OCI 控制台确认实例状态。自动创建已关闭。	Check the instance in the OCI console. Auto-create is off.
+没有确认结果，已锁定，程序不会重复提交。	Unconfirmed. Locked against repeated submissions.
+已停止，本次授权已撤销。	Stopped. Session approval revoked.
+预检资料已变化，请重新核对。	Preflight details changed. Verify again.
+库存已变化	Capacity changed
+本轮没有提交，等待下一次完整检查。	No request sent. Waiting for the next complete check.
+自动创建已停用	Auto-create off
+已选择内置环境。连接前会校验所有组件。	Bundled runtime selected. Files are checked before use.
+已填入专用路径，尚未运行。请核对文件来源，再选择读取范围。	Dedicated interpreter selected. Verify its source before use.
+未找到内置环境。请完整解压便携包，或手动选择可信的 Python 3.12 环境。	Extract the full portable ZIP or choose a trusted Python 3.12 runtime.
+已填入下方表单。请核对可用域和规格，再「保存并返回概览」。尚未查询库存。	Check the AD and shapes, then save. No capacity check yet.
+只想监控可点「读取可用域」。大阪初查还会读主区域、订阅及已用和剩余配额。两项均可跳过。	Read ADs for monitoring. The optional Osaka check also reads home region, subscription and quota usage.
+上次的读取结果已过期。请按需要重新读取。	Results expired. Refresh as needed.
+仅支持大阪主区域的 A1 条件初查	Only available for A1 in Osaka home region
+请先暂停当前监控或检查	Pause the watch or check first
+检查已取消	Check cancelled
+未取得完整结果	Result incomplete
+已读取 	Found\s
+ 个可用域	 ADs
+只读结果  ·  	Read only  ·\s\s
+  ·  有效 5 分钟	  ·  Valid for 5 min
+请选择可用域。不会自动保存。	Choose an AD. Changes require saving.
+核对后点「填入可用域」。	Confirm, then click Use AD.
+本工具不能据此确认免费或付费。仍可监控，创建保持关闭。	Free eligibility is unknown. Monitoring is available. Launch stays off.
+这项检查不会启动监控或授权创建。	This check neither starts monitoring nor authorizes creation.
+读取可用域、主区域、订阅归属和分配、A1 核心与内存配额（已用和剩余量）。不查月度计费用量。	Read ADs, home region, subscription ownership and allocation, plus A1 limits and usage. Excludes monthly billing.
+仅读取当前区域可用域列表。	Read the AD list in this region only.
+将运行下列可信解释器，用本机 OCI 配置联网。仅限本次操作。\n\n	Use this trusted interpreter and your OCI profile once for the following lookup.\n\n
+\n配置名  	\nProfile\s\s
+    区域  	    Region\s\s
+\n不查询库存，不核价，不提交创建，也不保存账户结果。\n\n允许本次只读查询吗？	\nNo capacity query, price validation, launch or saved account results.\n\nAllow this lookup?
+确认读取 OCI	Confirm OCI lookup
+读取大阪账户条件…	Checking Osaka account…
+读取可用域…	Reading ADs…
+本次只读  ·  最长约 90 秒	Read only  ·  90 s limit
+巡检记录	History
+库存提醒	Alerts
+连接设置	Connection
+使用指南	Guide
+自动创建	Auto-create
+OCI Capacity Watch · 正在停止检查	OCI Capacity Watch · Stopping
+历史记录无法验证	Cannot verify history
+原数据已保留，已暂停本来源。请在使用指南中查看恢复方法。	Original data preserved. This source is paused. See Guide for recovery.
+中文	中文
+可选	Ready
+无货	Empty
+未确认	Unknown
+正在读取	Reading
+请先取消连接助手的检查。	Cancel the connection check first.
+请先停用自动创建	Disable auto-create first
+正在核验或已获得授权时不能更换配置。	Connection changes are locked while verifying or armed.
+需要检查配置	Check settings
+将使用下列本机解释器及 OCI API 配置读取容量报告。\n\n	Use this local interpreter and OCI profile for capacity reports.\n\n
+\n区域  	\nRegion\s\s
+\n\n请仅使用可信的 Python 安装和你有权使用的配置。本次连接确认只允许查询。自动创建需要另行核价并确认。容量信息不保证免费或预留库存。\n\n允许本次会话联网查询吗？	\n\nUse only trusted Python and an authorized profile. This session is for capacity checks. Creation needs a separate price review and confirmation. Capacity guarantees neither price nor reservation.\n\nAllow this session to query OCI?
+确认 OCI 直连	Confirm OCI connection
+\n容量可能变化，请在控制台复核。	\nCapacity can change. Recheck in the console.
+模拟提醒 · 	Simulated ·\s
+系统通知未能发出	Windows alert failed
+保护间隔内不能重复请求	Wait for the next permitted check
+检查中…	Checking…
+请稍候	Wait
+暂停监控	Pause
+下单前复查	Launch check
+监控中 · 已授权	Armed watch
+存储异常	Storage error
+请求中	Query
+读取中	Reading
+退避等待	Backoff
+本地监听中	Watching file
+监控中	Watching
+演示预览	Demo preview
+监控已暂停	Paused
+本地复读	File refresh
+可再查询	Next allowed
+正在检查	Checking
+已暂停	Paused
+模拟数据 · 不联网	Sample · Offline
+每 10 秒读取本机文件	Reading every 10 s
+仅访问选定文件	Selected file only
+检查间隔 	Every\s
+ 秒	 s
+未启动定时查询	No scheduled queries
+只读联网	Reading OCI
+已保存 · 	Saved ·\s
+日本 · 大阪	Osaka · Japan
+日本 · 东京	Tokyo · Japan
+新加坡	Singapore
+等待区域信息	Waiting for region
+OCI 区域	OCI region
+等待首次检查	Ready to check
+点击「立即检查」获取当前报告，或开始持续监控。	Check now or start monitoring.
+   ·   报告可用 	   ·   Reported\s
+ 台	 available
+两档规格本次均无容量，库存变化时可提醒。	Neither shape is available. Enable alerts for changes.
+请核对当前区域和所选硬件是否兼容。	Check region and shape compatibility.
+到货提醒已开启	Alerts on
+到货提醒已关闭	Alerts off
+仅展示模拟数据。切换至「连接设置」选择本地报告或 OCI 直连。	Simulated data. Choose a report or OCI profile in Connection.
+仅查看本地报告，不触发上游查询。	Local file only. No upstream checks.
+本次自动创建已启用，最多提交一次。	Auto-create is armed for at most one submission.
+当前仅查询容量。自动创建未启用。	Capacity checks only. Auto-create is off.
+已到上游计划时间，等待新报告。	Report due. Waiting for new data.\s
+  库存不代表免费资格。	  Availability does not establish free eligibility.
+请切换至 OCI 直连。	Choose OCI mode.
+请选择可信的 Python 3.12 x64，或先运行随包提供的 setup-sdk.cmd。	Choose bundled Python or a trusted Python 3.12 x64 runtime.
+请填写本机 OCI 配置名称。	Enter your local OCI profile name.
+请填写配置所用的区域，例如 ap-osaka-1。	Enter the profile region, e.g. ap-osaka-1.
+A1 条件初查仅支持大阪区域。其他区域可使用「读取可用域」。	A1 precheck only supports Osaka. Use Read ADs for other regions.
+SDK 或程序文件不匹配。请使用完整解压包和专用环境。	SDK or app mismatch. Extract the full ZIP and use its bundled runtime.
+未能读取配置。请核对配置名、密钥路径和文件权限。	Check profile, key path and local permissions.
+身份验证失败。请检查本机系统时间和 API 配置。	Authentication failed. Check the clock and API profile.
+没有读取权限。请向管理员核实，不要授予写权限。	Read denied. Ask your admin about read access only.
+区域、身份或资源范围不符，无法确认。	Unverified region, identity or scope.
+读取超时。请稍后再试。	Read timed out. Try later.
+OCI 已限流。暂停查询，稍后手动重试。	Rate limited. Pause queries and retry manually later.
+连接失败。请检查网络或选择本地报告。	Check your connection or use a local file.
+服务暂时不可用。请稍后再试。	Service unavailable. Try later.
+本次读取已取消。	Lookup cancelled.
+未检查	Not checked
+大阪主区域，单一可用域	Osaka home, one AD
+不满足大阪主区域与单可用域条件	Requires Osaka home and a single AD
+订阅字段齐全，仍需核价	Fields present. Price unverified
+有效期未通过核验	Validity unverified
+缺少经典订阅确认	Classic subscription unconfirmed
+订阅类型及有效期均未确认	Type and expiry unverified
+订阅版本、服务或状态不符合要求	Edition, service or state ineligible
+无法确认唯一归属与分配记录	Ownership or allocation unclear
+归属与分配记录不匹配	Ownership/allocation mismatch
+当前订阅计费类型不受支持	Unsupported billing type
+无法验证检查结果，请核对程序版本和文件。	Cannot verify result. Check version and files.
+只读证据不完整，无法确认。	Incomplete evidence.
+剩余 	Left\s
+ 核 / 	 cores /\s
+ · 已有用量	 · In use
+ · 两档均不足	 · Neither fits
+ · 仅够备选	 · Fallback only
+ · 两档均够	 · Both fit
+ 小时 	 h\s
+ 分	 min
+ 分 	 min\s
+离线演示	Demo
+本地报告	Local file
+OCI 直连	OCI
+请选择本机普通目录下存在的 JSON 报告。	Choose an existing JSON report in a local folder.
+请选择数据来源。	Choose a source.
+程序包已移动。请重新选择本程序包的内置环境。	Package moved. Select the current bundled runtime again.
+请选择可信 Python 环境中的 python.exe。	Choose python.exe in a trusted Python environment.
+配置名称只允许字母、数字、点、横线及下划线。	Use letters, numbers, dots, hyphens or underscores for the profile.
+请输入区域标识，例如 ap-osaka-1。	Enter a region ID such as ap-osaka-1.
+请从 OCI 复制本区域完整的可用域名称，包含冒号前的前缀。	Copy the full AD name for this region, including the tenancy prefix.
+请检查故障域。	Check the fault domain.
+巡检间隔应为 60–3600 秒。	Use an interval of 60–3,600 seconds.
+请输入标准 Flex 规格及有效的整数 OCPU、内存。	Use standard Flex names and valid integer OCPU and memory values.
+主选和备选不能完全相同。	Primary and fallback must differ.
+有库存	Available
+暂无库存	Empty
+不支持	Unsupported
+待确认	Unknown
+报告完整	Complete
+未找到可用报告	No report found
+报告格式有误	Invalid report
+数据不完整	Incomplete
+报告已过期	Expired report
+时间异常	Clock issue
+认证失败	Sign-in failed
+查询权限不足	Read denied
+请求受限 · 429	Throttled · 429
+查询超时	Timed out
+网络连接异常	Network error
+配置需要检查	Check settings
+报告范围不符	Scope mismatch
+直连环境未就绪	SDK unavailable
+收到较旧报告	Older report
+记录保存失败	Save failed
+等待重试	Retry pending
+检查中	Checking
+未能验证响应	Unverified reply
+服务暂不可用	Service unavailable
+请等待重试，不将限流计作缺货。	Wait for retry. Throttling leaves capacity unknown.
+请核对配置与容量报告权限。直连已暂停。	Verify the profile and capacity report access. OCI paused.
+上次结果已失效，请检查数据源是否仍在更新。	Report expired. Check whether the source is updating.
+时间早于已保存的报告，保留历史记录。	Older than the last saved report. History kept.
+缺少有效行或出现矛盾，暂不发送补货提醒。	Missing or conflicting rows. Alerts suspended.
+请检查系统时钟和报告时区。	Check system time and the report time zone.
+请核对区域、可用域和目标规格。	Check region, AD and shapes.
+请选择装有指定 OCI SDK 的 Python 3.12 环境。	Choose bundled Python 3.12 or a matching SDK.
+请检查本机存储空间，当前不发送提醒。	Check local storage. Alerts are paused.
+检查本机 SDK 环境、配置名称与可用域。	Check SDK, profile and AD.
+请在连接设置中选择受支持的本地报告。	Choose a supported report in Connection.
+未获得最新结果，稍后重试。	No current result. Retry later.
+本轮无法确认库存，未将异常当作缺货。	Capacity unknown. This error does not imply a shortage.
+有货 × 	Ready ×\s
+首选规格有货	Primary available
+备选规格有货	Fallback available
+两档暂时无货	Both empty
+备选有货，首选不受支持	Primary unsupported
+存在不支持的规格	Unsupported shape
+暂无已记录的结果	No checks yet
+新报告将在这里出现	New reports will appear here
+保留记录	Rows kept
+完整报告	Complete
+可选报告	With capacity
+上次完整报告	Last complete
+01   选择来源	01   Choose a source
+离线演示只使用合成数据。切换到「连接设置」可选择本地文件或使用个人的 OCI 配置。保存不会自动查询云端。普通启动需要手动点击「开始监控」，关闭窗口即停止。	Demo uses sample data. Pick a local file or your OCI profile in Connection. Saving does not query OCI. Click Start watch to monitor. Closing the app stops it.
+02   查看已有报告	02   Read an existing report
+本地模式只读用户选定的 UTF-8 JSON 文件，每 10 秒复读。FORMAL 固定代表 A1 1 OCPU / 6 GB，TEMP 固定代表 A1 1 OCPU / 2 GB。只使用确认符合该约定的报告。具体格式参见 docs/REPORT.md。	Local mode reads only your selected UTF-8 JSON file every 10 seconds. FORMAL must mean A1 1 OCPU / 6 GB and TEMP must mean A1 1 OCPU / 2 GB. Verify the mapping first. See docs/REPORT.md.
+03   直连 Oracle Cloud	03   Connect to Oracle Cloud
+便携版内置查询环境。准备好本机 API 配置后，选择「连接设置 → OCI 直连 → 使用内置环境」。可手动填写完整可用域，或确认后读取列表。大阪条件初查另读订阅和配额，仍需单独核价。详见 docs/CONNECT.md。	Use the bundled runtime in Connection → OCI. Prepare your personal API profile and copy the full AD or confirm a lookup. The Osaka check also reads subscription and limits. Price needs separate verification. See docs/CONNECT.md.
+04   读懂库存和提醒	04   Capacity and alerts
+报告表示一个时间点的容量，不保证免费或预留。首选明确无货时才提示可用备选。选择改变后提醒一次，报告重复、旧数据、暂时失败和短暂断网不会重新触发。同一来源最多保留 180 条记录，所有时间按系统本地时区显示。	Reports are snapshots. Capacity does not guarantee free eligibility or a reservation. Fallback requires confirmed primary shortage. Duplicate, expired or transient failures will not repeat an alert. Each source keeps 180 rows in local time.
+05   记录与故障处理	05   Storage and troubleshooting
+监控数据存于 %LOCALAPPDATA%\OCI Capacity Watch\v2。记录异常时暂停该来源，先备份并核对。一次提交记录单独保存在同级 once 目录。切勿删除、回滚或覆盖该目录。	Records live in %LOCALAPPDATA%\OCI Capacity Watch\v2. If an error pauses a source, back up records and investigate. Never delete, roll back or overwrite submission records in the neighboring once folder.
+06   可选自动创建	06   Optional auto-create
+默认关闭。仅支持大阪 A1、签名核价单与独立的会话授权。预检只查资料，启用后有货可提交一次真实创建。若已有请求或结果不明，先到控制台核对，不要移除 once 记录。详见 docs/AUTO.md。	Off by default. Requires Osaka A1, signed cost approval and fresh consent. Preflight only reads data. Arming permits one real launch. Check pending requests in OCI. Preserve the once folder. See docs/AUTO.md.
+07   核对原有程序的巡检	07   Inspect an existing monitor
+本地报告模式下进入「巡检记录」，选择「核对上游日志」并打开与状态文件配套的 JSONL。新窗口单独统计巡检、有效报告和登记创建尝试次数，不接管原有程序。	For a local source, select Inspect log in History and open the matching JSONL. Separate counts show checks, valid reports and recorded launch attempts. The original monitor stays independent.
+关于此应用	About
+OCI Capacity Watch  ·  v0.5.0    非 Oracle 官方产品。没有费用担保或后台服务。开源许可证见分发包根目录 LICENSE。	OCI Capacity Watch  ·  v0.5.0    Community software. No billing guarantee or background service. See LICENSE.
+提醒设置	Alert settings
+演示记录仅在内存中显示，不投递到 Windows。	Demo alerts stay in memory with no desktop delivery.
+同一库存状态只提醒一次。记录表示应用已生成提醒，不表示系统一定显示了横幅。窗口关闭后不再监控。	An alert records an availability change. Windows can hide banners. Closing the window stops monitoring.
+全部记录	All
+两档无货	Both empty
+未确认 / 不支持	Unknown / NA
+核对上游日志	Inspect log
+模拟数据  ·  	Sample  ·\s\s
+   ·   本机时间   ·   最近 180 条记录范围内	   ·   Local time   ·   Last 180 records
+检查时间	Checked
+结果	Result
+报告时差	Lag
+   ·   报告时间 	   ·   Reported\s
+尚未产生到货提醒。可在离线演示中切换库存状态体验。	No alerts yet. Change the scenario in Demo to preview one.
+这里尚无匹配记录。请检查来源或调整筛选条件。	No matching history. Check the source or change the filter.
+上一页	Previous
+下一页	Next
+有货	Ready
+未保存	Not saved
+无法读取历史	History unavailable
+历史验证失败，已停止此来源。	History failed verification. Source paused.
+设置已保存	Saved
+请选择模拟场景预览效果。	Choose a scenario to try the demo.
+请点击「立即检查」或「开始监控」。	Click Check now or Start watch.
+未能保存配置，请检查本机目录权限。	Could not save. Check local folder permissions.
+上游创建开关已开	Writer creation on
+上游创建开关已关	Writer creation off
+上游登记 	Writer recorded\s
+ 次	 attempts
+上游周期 	Writer interval\s
+报告时差 	Report lag\s
+两档缺货	Both empty
+首选可用	Primary ready
+备选可用	Fallback ready
+身份查询异常	Identity error
+请求超时	Timeout
+缺少报告	Missing report
+容量不完整	Partial capacity
+规格不支持	Unsupported
+查询未确认	Unconfirmed
+记录不是完整的 JSON，或包含重复字段。请等待本轮写完后刷新。	Incomplete JSON or duplicate fields. Refresh after the writer finishes.
+记录格式不受支持。	Unsupported record format.
+请使用带区域、租户标记、时间、周期和 round 的同源状态及记录文件。	Use matching status and log files with region, tenant marker, time, interval and round.
+一条记录内的区域不一致，已停止合并。	Conflicting regions in a record. Merge stopped.
+记录的检查时间晚于本机。请核对时钟。	Check timestamp is in the future. Verify the clock.
+身份或可用域标记无法识别，已停止合并。	Unknown identity or AD marker. Merge stopped.
+标识未确认	Unverified ID
+报告延迟异常	Abnormal report delay
+报告过期，当前状态未知	Expired report · Current status unknown
+登记计数异常，需核对	Unexpected counter · Verify
+仅监控，自动创建关闭	Monitor only · Creation off
+上游允许创建，结果待核对	Writer permits creation · Check result
+上游报告已有运行实例	Writer reports a running instance
+上游创建状态未确认	Writer creation state unknown
+日志含空记录，无法核对。	Blank log entry. Cannot verify.
+巡检日志在读取时被截断，请刷新。	Log truncated during read. Refresh.
+存在超过 1 MiB 的单条记录。	An entry exceeds 1 MiB.
+请选择普通本机目录内的 	Choose a local\s
+ 文件。网络、链接和占位文件不可用。	 file. Network paths, links and placeholders are unsupported.
+巡检日志为空或超过 256 MiB。	Log is empty or over 256 MiB.
+日志已改变，请重新读取。	Log changed. Refresh.
+记录超过 100,000 行，请使用较小的连续日志片段。	Over 100,000 rows. Use a smaller contiguous excerpt.
+状态与日志的租户标记或区域不一致，已停止合并。	Tenant or region differs between files. Merge stopped.
+发现不同的可用域，已停止合并。	Multiple ADs found. Merge stopped.
+检查时间重复或顺序异常，无法确认统计范围。	Duplicate or unordered check times. Scope unclear.
+同一标识有冲突	Conflicting ID
+重复报告	Duplicate report
+报告时间未推进	Time did not advance
+状态与日志末行尚未同步。请确认文件来源，稍后手动刷新。	Status and last row are out of sync. Verify source and refresh later.
+读取期间日志有变化，请刷新。	Log changed during read. Refresh.
+文件更新中，稍后请刷新。	File update in progress. Refresh later.
+巡检核对   ·   OCI Capacity Watch	Check history   ·   OCI Capacity Watch
+重新读取	Refresh
+取消读取	Cancel
+巡检核对	Check history
+模拟数据	Demo
+仅本机读取	Local only
+正在核对本机巡检记录	Reading local checks
+正在比较状态与日志，统计期间不会查询云端。	Comparing status and log locally. No cloud access.
+已取消读取	Read cancelled
+没有更改源文件。可随时重新读取。	Source files unchanged. Refresh any time.
+未能核对本轮数据	Check incomplete
+无法读取完整记录	Incomplete records
+请检查文件是否可读、格式是否为 UTF-8，以及状态与日志是否来自同一来源。	Check file access, UTF-8 encoding and matching sources.
+有货可选	Ready
+无记录	No data
+过去 24 小时	Last 24 hours
+\n巡检 	\nChecks\s
+ 次    缺货 	    Empty\s
+ 次\n首选 	\nPrimary\s
+ 次    备选 	    Fallback\s
+ 次    未确认 	    Unknown\s
+核对时	At review
+24 小时前	24 h ago
+ 小时前	 h ago
+巡检 	Checks\s
+ 次      有效 	      Valid\s
+ 次      首选可用 	      Primary\s
+ 次      备选可用 	      Fallback\s
+ 次      未确认 	      Unknown\s
+如何判断当前状态	Reading the current state
+末行关键字段一致。请看下轮时间是否更新，以判断监控是否持续。	Last row matches. Check whether the next timestamp advances to confirm monitoring continues.
+这份快照已过期或时钟改变。请重新读取，不要依据旧结果操作。	Stale snapshot or clock change. Refresh before taking action.
+至少一档缺少费用凭据，无法确认整机免费。	Missing cost evidence for at least one shape. A free launch is unverified.
+此页不核价，容量和配额无法证明零费用。	No price check here. Capacity and quota cannot prove zero cost.
+早期请求未取得最终状态，请先核对历史记录。	An earlier request lacks a final outcome. Review history first.
+登记一次不代表实例已创建。结果未知时请先对账。	A recorded attempt cannot establish a launch. Reconcile unknown results.
+记录间隔超过两倍周期 	Gaps over twice the interval\s
+ 次，重复标识 	, duplicate IDs\s
+ 次。	.
+最近未确认的巡检	Recent unconfirmed checks
+这段记录里没有未确认的巡检。	All checks in this excerpt are accounted for.
+本机时间  	Local time\s\s
+演示快照	Demo snapshot
+最近一次上游报告	Last upstream report
+历史快照	Historical snapshot
+上游检查  	Last check\s\s
+     ·     周期 	     ·     Interval\s
+当轮报告  	Reported\s\s
+已隐藏当轮库存	Current capacity hidden
+首选 · 1 核 6 GB	Primary · 1 OCPU / 6 GB
+备选 · 1 核 2 GB	Fallback · 1 OCPU / 2 GB
+留存巡检	Checks kept
+ 起	 onwards
+有效报告	Valid reports
+双档缺货 	Both empty\s
+未确认 	Unconfirmed\s
+登记创建尝试	Attempts recorded
+末次读数，非成功台数	Latest counter · results unknown
+本页仅读取指定文件，不会查询云端、发送提醒或创建实例。数据不会自动更新，可按 F5 重新读取。	Reads selected files only. No cloud calls, alerts or launches. Press F5 to refresh manually.
+选择同一来源的巡检日志（只读）	Open matching check log (read-only)
+JSON Lines 日志|*.jsonl	JSON Lines|*.jsonl
+  ·  租户 	  ·  Tenant\s
+  ·  子网 	  ·  Subnet\s
+  ·  镜像 	  ·  Image\s
+\nSSH 公钥摘要 	\nSSH key digest\s
+不附加 NSG	No NSG
+分配临时公网 IPv4	Ephemeral public IPv4
+只使用私网地址	Private only
+  ·  有效至 	  ·  Valid until\s
+（本机时间）	 (local time)

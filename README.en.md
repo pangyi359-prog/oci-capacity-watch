@@ -1,56 +1,58 @@
 # OCI Capacity Watch
 
-[中文说明](README.md) · [中文上手指南](docs/QUICKSTART.md) · [Release notes](docs/RELEASE.md)
+[中文](README.md) · [Windows guide](docs/QUICKSTART.md) · [Release notes](docs/RELEASE.md) · [Integrity checks](docs/PORTABLE.md)
 
-A small, independent Windows desktop app for comparing two OCI Flex configurations, watching availability over time and getting local alerts. Windows x64, .NET Framework 4.8, Simplified Chinese interface. MIT license. No affiliation with Oracle.
+A bilingual Windows x64 desktop monitor for two OCI Flex shapes. Compare up to four sources, see when a check is inconclusive and receive alerts when capacity changes. Works with .NET Framework 4.8.
 
-![The dashboard with synthetic demo capacity](docs/overview.png)
+![First launch of the portable edition](docs/welcome.en.png)
 
-**Demo data is synthetic.** An availability report is a point-in-time observation. It cannot reserve a host, prove a zero bill or guarantee a successful launch. Automatic provisioning starts **off**. Keep it off unless you have reviewed and accepted all operational and billing conditions.
+## Start in the demo
 
-## Get started
+1. Look for a signed **windows-x64-portable** ZIP in [GitHub Releases](https://github.com/pangyi359-prog/oci-capacity-watch/releases). If there is no such asset for this version, wait for verification or build from source. A source archive requires compilation.
+2. Verify the published digest and publisher. Extract the whole ZIP to a new local folder and double-click **CapacityWatch.exe**. Leave `bridge` and `ocw-runtime` in place. The portable build includes CPython 3.12 and the OCI SDK.
+3. Click **English** in the lower left if needed. Choose **Open demo**. Select **Both empty**, then **Primary ready** to see an in-app alert. The demo uses no account, network or desktop notifications.
+4. Use **Quick start → Check package** for an offline SDK test. To monitor, save a source in **Connection**, then use **Check now** or **Start watch**. Pause or close the window to stop. No service, sign-in task or silent restart is installed.
 
-1. Verify the source and SHA-256 digest of the package, extract the entire directory and open **CapacityWatch.exe**. If using a source checkout, build first. The application does not register a system service or a scheduled task.
-2. The first session opens in **离线演示** (offline demo). Try switching **模拟场景** from no stock to preferred availability. The demo shows an in-app preview without sending Windows notifications.
-3. Use **连接设置** (connection settings) to choose a source. **本地报告** watches one compatible local JSON file. It uses no OCI credentials and cannot place an order. A separate producer must keep the file fresh. [Format and example](docs/REPORT.md).
-4. Select **保存并返回概览** to save. **立即检查** runs one check. **开始监控** starts polling while this window is open. **暂停监控** pauses the session. Opening the app does not reconnect to OCI. The optional `--report "C:\Reports\status.json"` argument starts local observation only.
+## Use existing reports
 
-## Compare an existing status file with its run log
+Choose **Set up a report** to read an existing local UTF-8 JSON file every ten seconds. The fixed local mapping is FORMAL for A1 1 OCPU / 6 GB and TEMP for A1 1 OCPU / 2 GB. See [report contract](docs/REPORT.md). The [synthetic input](examples/status.example.json) deliberately expires.
 
 ```powershell
+.\CapacityWatch.exe --report "C:\Reports\status.json"
 .\CapacityWatch.exe --inspect "C:\Reports\status.json" "C:\Reports\checks.jsonl"
 ```
 
-View retained polls, usable reports, selectable capacity, and the last recorded number of launch attempts separately. The fourth number cannot establish delivery or successful provisioning. The chart covers the preceding 24 hours. Press F5 to take another snapshot or Esc to cancel. This independent view needs neither an SDK nor access to the regular dashboard's settings, notification handler or order state. It can run alongside the dashboard. Use absolute paths on a trusted local drive.
+The inspector compares a matching status file and JSONL log. It shows retained checks, complete reports, availability and the latest recorded count of attempts separately. A recorded attempt cannot confirm an instance. Press F5 to refresh. It never queries OCI, modifies the writer or sends alerts.
 
-The [input guide](docs/INSPECT.md) includes a synthetic pair with five polls, four usable reports, two shortages, two selectable observations, one throttle and no recorded attempts. Old files display as stale. The chart screenshot uses a separate synthetic day.
+## Use an OCI profile
 
-## Direct monitoring is optional
+Prepare your own authorized API key profile in `%USERPROFILE%\.oci\config`. Follow [Oracle's instructions](https://docs.oracle.com/en-us/iaas/Content/API/Concepts/apisigningkey.htm). In **Set up OCI**, use the bundled interpreter, enter the profile and matching region, choose **Read ADs**, confirm, select a domain and click **Use AD**. Check the shape settings before saving.
 
-Use a trusted Windows x64 CPython 3.12 installation and a dedicated local API-key profile in `%USERPROFILE%\.oci\config`. Never paste a key, passphrase or token in the UI. Do not repurpose a production Python installation. See the [connection guide](docs/CONNECT.md).
+- Scope uses the tenant root. Use only an authorized account. **Osaka check** reads home region, subscription and A1 quota separately. A result cannot verify billing or eligibility.
+- The default watch checks every 300 seconds after completion. Rate limits and connection failures delay checks. A new session requires permission before connecting.
+- **Regions** runs up to four sources sequentially. Save and add each region or select local files. Files added directly to the board are silent. A matching main source shares history and rate limits. Either source can mute alerts on the board. Check the source list before approving. The board never creates instances or forwards alerts.
+- **History** groups up to 180 checks by time. Only known outcomes count toward the observed availability share. Historical samples do not predict future capacity.
+- Alerts follow the preferred usable shape. An explicit primary shortage is required before choosing the fallback. Repeated, stale and incomplete reports do not trigger extra alerts. Windows notification preferences apply.
+- [Telegram or email forwarding](docs/FORWARDING.md) is off by default. A current single-source OCI watch with the bundled runtime can opt in for the session. Credentials stay in process memory and are never saved to app preferences. Stops and automatic pauses clear forwarding consent.
+- **Check now** requires a paused watch. A manual check neither launches an instance nor forwards an alert. After a pause, any new forwarding or launch needs fresh consent.
 
-- Run **setup-sdk.cmd** yourself. Confirm the path before typing `INSTALL`. It installs 25 pinned binary dependencies into a new per-user virtual environment. By default pip uses PyPI. For a preverified local set, run `py -3.12 -I -B -X utf8 setup_sdk.py --wheelhouse "C:\Offline\OCW-Wheels"`. An existing environment is never overwritten.
-- Choose **OCI 直连**, then **查找专用环境**. Check the interpreter, profile and region. Enter an availability domain manually or confirm **读取可用域** to list domains, then select **填入可用域** to fill the form. Only explicit save persists your preference.
-- **大阪条件初查** is a separate optional read of home region, subscription and A1 limits, including currently used and available cores and memory. Incomplete data is not interpreted as a zero balance. The helper never reads inventory, submits an order or grants permission. It does not query the Usage API for monthly metering, verify billing or check pending requests.
-- Direct monitoring requests a [compute capacity report](https://docs.oracle.com/en-us/iaas/tools/python/latest/api/core/models/oci.core.models.ComputeCapacityReport.html) after your separate confirmation. The default interval is 300 seconds. Unknown, stale, throttled and partial results do not mean out of stock. Only an explicit lack of preferred capacity allows the second choice. A new eligible choice can trigger a local alert. Windows decides whether to show it.
+## Optional one-shot launch
 
-![Optional Osaka read checks, using fictitious data](docs/guide.png)
+**Off by default.** Osaka A1 only. Prefers 1 OCPU / 6 GB. Only explicit shortage enables the 1 OCPU / 2 GB fallback. An independent signed cost review, local key fingerprint, successful cloud preflight and separate session consent are all required. The **Dry run** is offline.
 
-## Optional one-shot creation
-
-Only a separately authorized, foreground Osaka A1 session can submit one instance request. The fixed order is 1 OCPU / 6 GB, then 1 OCPU / 2 GB if 6 GB is explicitly unavailable. No fallback to a different shape. This path requires a separately signed plan, independent price and history review, additional live checks, current-session approval and a fresh capacity recheck. A submitted or uncertain request locks further automatic attempts on that local user profile. Preserve the `once` directory. Never start a second creator, reset the lock or restore an old copy to try again.
-
-This feature can create real, potentially billable resources. Signatures and usage checks cannot guarantee a future zero bill. Some active subscriptions, including accounts with older trial dates, may not satisfy the strict checks. **If anything is unclear, use monitoring only.** Read the full [Chinese provisioning guide](docs/AUTO.md) and [Oracle Free Tier conditions](https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm) before considering it. Real provisioning and billing have not been validated.
+One real submission may incur charges. No software can guarantee a future zero invoice. If zero cost is essential and unverified, leave creation off. On unknown outcomes, reconcile in the OCI console. Do not delete or restore the `once` directory to retry. Read [the scope and constraints](docs/AUTO.md) and [Oracle's terms](https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm).
 
 ## Build and test
 
-From the source root on Windows x64, use PowerShell. No administrator access or Visual Studio is needed.
+Use a local Windows x64 checkout with .NET Framework 4.8. The basic viewer builds without Python. For SDK tests use a separate CPython 3.12 x64 with the pinned wheels, or the verified bundled interpreter from the [portable build](docs/PORTABLE.md).
 
 ```powershell
 .\build.cmd
 .\test.cmd
-$python = Join-Path $env:LOCALAPPDATA 'OCI Capacity Watch\sdk-0.3.0\Scripts\python.exe'
-.\test.cmd $python --sdk
+.\test.cmd .\build\ocw-runtime\python.exe --sdk
+.\build\Checks.exe --bundle-checks
 ```
 
-The extended suite uses temporary files, simulated signers and in-memory responses. It does not require an OCI tenancy. Run `py -3.12 tools\package.py` from a clean Git checkout to create a local ZIP. Distributions contain no credentials or bundled Python environment. See [security](SECURITY.md), [contribution notes](CONTRIBUTING.md) and [license](LICENSE).
+Use a fresh folder for each new version. The same Windows user shares the `v2` preferences, history and single-window lock across 0.2–0.5. Back up preferences before changing versions. Preserve submission records separately. Closing the app cannot recall an accepted request or remove resources.
+
+[Security and privacy](SECURITY.md) · [Contributing](CONTRIBUTING.md) · [MIT license](LICENSE). Third-party components retain individual licenses. Community project, unaffiliated with Oracle.

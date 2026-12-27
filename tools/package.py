@@ -1,15 +1,22 @@
-"""Package only user-facing files after a clean-tree build. Run with Python 3.12."""
+"""Build unsigned, local review archives from a clean Windows checkout."""
+import argparse
 import hashlib
+import io
 from pathlib import Path
 import subprocess
-from zipfile import ZipFile, ZIP_DEFLATED
+import sys
+from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 import re
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT/'tools'))
+import portable_files
 ALLOWED = (
     "README.md", "README.en.md", "LICENSE", "SECURITY.md", "CONTRIBUTING.md",
     "docs/QUICKSTART.md", "docs/RELEASE.md", "docs/RELEASE-CHECKLIST.md", "docs/guide.png",
-    "setup_sdk.py", "setup-sdk.cmd", "bridge/diagnose.py",
+    "bridge/diagnose.py", "bridge/notify.py",
+    "docs/welcome.png", "docs/welcome.en.png", "docs/regions.png", "docs/trends.png",
+    "docs/FORWARDING.md", "docs/PORTABLE.md", "docs/START-HERE.txt",
     "docs/REPORT.md", "docs/CONNECT.md", "docs/overview.png",
     "docs/INSPECT.md", "docs/inspector.png", "examples/watch.example.json", "examples/watch.example.jsonl",
     "docs/AUTO.md", "docs/automatic.png", "examples/plan.example.json",
@@ -28,12 +35,19 @@ def ensure_clean():
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--portable', type=Path, metavar='NOTICES',
+                        help='include verified build/ocw-runtime and the pinned notices in this folder')
+    args = parser.parse_args()
+    if sys.version_info[:2] != (3, 12) or sys.platform != 'win32':
+        raise SystemExit('Use CPython 3.12 on Windows.')
     ensure_clean()
     commit = git("rev-parse", "HEAD")
     tree = git("rev-parse", "HEAD^{tree}")
     version_text = (ROOT / "src" / "App.cs").read_text(encoding="utf-8")
     version = re.search(r'AssemblyVersion\("(\d+\.\d+\.\d+)\.0"\)', version_text).group(1)
-    base = "OCI-Capacity-Watch-" + version + "-windows-x64-" + commit[:10]
+    edition = 'portable' if args.portable else 'viewer'
+    base = "OCI-Capacity-Watch-" + version + "-windows-x64-" + edition + "-" + commit[:10]
     dest = ROOT / "dist" / (base + ".zip")
     if dest.exists():
         raise SystemExit("An archive for this commit already exists.")
@@ -42,22 +56,35 @@ def main():
     ensure_clean()
     if git("rev-parse","HEAD") != commit:
         raise SystemExit("The commit changed during build.")
-    # Package exact tracked bytes. A clean status may hide line-ending differences.
-    files = {name:subprocess.check_output(["git", "show", f"{commit}:{name}"], cwd=ROOT)
-             for name in ALLOWED}
+    # Never collect an entire checkout, ignored paths or arbitrary local files.
+    allowed = ALLOWED if args.portable else ALLOWED + ('setup-sdk.cmd', 'setup_sdk.py')
+    archive = subprocess.check_output(['git', 'archive', '--format=zip', commit, '--', *allowed], cwd=ROOT)
+    with ZipFile(io.BytesIO(archive)) as source:
+        files = {name:source.read(name) for name in allowed}
     for name, blob in files.items():
         if name.startswith("bridge/") and blob != (ROOT / "build" / name).read_bytes():
             raise SystemExit(f"Bridge differs from tracked bytes: {name}.")
-    # Git stores LF. The Windows command interpreter expects CRLF in the launcher.
-    files["setup-sdk.cmd"] = files["setup-sdk.cmd"].replace(b"\r\n", b"\n").replace(b"\n", b"\r\n")
+    files['START-HERE.txt'] = b'\xef\xbb\xbf' + files.pop('docs/START-HERE.txt').replace(b'\r\n', b'\n').replace(b'\n', b'\r\n')
+    if args.portable:
+        runtime = portable_files.read_runtime(ROOT/'build/ocw-runtime')
+        files.update(runtime)
+        files.update(portable_files.notices(args.portable, runtime))
+    else:
+        files["setup-sdk.cmd"] = files["setup-sdk.cmd"].replace(b"\r\n", b"\n").replace(b"\n", b"\r\n")
     files["CapacityWatch.exe"] = (ROOT / "build" / "CapacityWatch.exe").read_bytes()
-    files["BUILD.txt"] = f"Version {version}\nCommit {commit}\nTree {tree}\nPlatform windows-x64\n".encode("ascii")
+    files["BUILD.txt"] = (f"Version {version}\nCommit {commit}\nTree {tree}\nPlatform windows-x64\n"
+                          f"Edition {edition}\nStage unsigned local candidate\n").encode("ascii")
     manifest = "".join(f"{hashlib.sha256(files[name]).hexdigest()}  {name}\n" for name in sorted(files))
     files["SHA256SUMS.txt"] = manifest.encode("utf-8")
     dest.parent.mkdir(exist_ok=True)
-    with ZipFile(dest, "x", compression=ZIP_DEFLATED) as z:
+    ensure_clean()
+    if git("rev-parse","HEAD") != commit:
+        raise SystemExit("Checkout changed during packaging.")
+    with ZipFile(dest, "x") as z:
         for name, binary in sorted(files.items()):
-            z.writestr(name, binary)
+            info=ZipInfo(name)
+            info.create_system=0
+            z.writestr(info, binary, compress_type=ZIP_DEFLATED, compresslevel=6)
     with ZipFile(dest) as z:
         if sorted(files) != sorted(z.namelist()) or any(z.read(k) != files[k] for k in files):
             raise SystemExit("Archive verification failed.")

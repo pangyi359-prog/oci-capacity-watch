@@ -48,6 +48,7 @@ namespace CapacityWatch {
             foreach(string key in new[]{"SystemRoot","WINDIR","TEMP","TMP","USERPROFILE","LOCALAPPDATA","APPDATA","PROGRAMDATA","PROGRAMFILES"})
                 if(Environment.GetEnvironmentVariable(key)!=null)info.EnvironmentVariables[key]=Environment.GetEnvironmentVariable(key);
             info.EnvironmentVariables["PATH"]=Environment.SystemDirectory;
+            if(Portable.Matches(c.Python))info.WorkingDirectory=Portable.DirectoryName;
             info.EnvironmentVariables["LOCALAPPDATA"]=Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
             info.EnvironmentVariables["OCI_HEADER_PARSING_ERROR_MAX_RETRIES"]="0";
             return info;
@@ -59,6 +60,7 @@ namespace CapacityWatch {
             long start=Util.Now;
             if(!Util.LocalPath(probe))return Sample.Bad(Issue.Dependency,start,c.Region);
             // Keep a read lease on the distributed bridge while Python runs.
+            using(var runtime=Portable.For(c))
             using(var file=new FileStream(probe,FileMode.Open,FileAccess.Read,FileShare.Read))
             using(var p=new Process()) {
                 var expected=Resource("probe.py");
@@ -116,6 +118,7 @@ namespace CapacityWatch {
         public bool WriteBlocked {get;private set;}
         public int Scenario=1;
         public event Action Changed=delegate {};
+        public event Action Stopped=delegate {};
         public event Action<Sample> Alerted=delegate {};
         public event Action<Sample> Observed=delegate {};
         CancellationTokenSource running;
@@ -139,12 +142,14 @@ namespace CapacityWatch {
             Changed();
         }
         void BlockDisk() {
-            WriteBlocked=true;Watching=false;Due=0;
+            WriteBlocked=true;
             Latest=Sample.Bad(Issue.Disk,Util.Now);
+            Stop();
         }
         public void Stop() {
             generation++;Watching=false;Due=0;
             if(running!=null)running.Cancel();
+            Stopped();
         }
         public void SetWatching(bool value) {
             if(!value){Stop();Changed();return;}
@@ -154,9 +159,11 @@ namespace CapacityWatch {
         }
         public bool Cooling(long now) {return Options.Mode==Modes.Cloud && History.NextCloud>now;}
         public int Cadence() {return Options.Mode==Modes.Cloud ? Options.Interval:Options.Mode==Modes.Local ? 10 : 30;}
-        public async Task Check() {
+        public async Task Check(bool allowAlerts=true) {
             if(Pending || WriteBlocked || Cooling(Util.Now))return;
             var c=Options.Clone();long start=Util.Now;
+            // A shared region tile can limit alerts, never grant them.
+            c.Alerts=c.Alerts && allowAlerts;
             if(c.Mode==Modes.Cloud && c.Validate()!=null) {
                 Latest=Sample.Bad(Issue.Configuration,start);Stop();Changed();return;
             }
@@ -184,7 +191,7 @@ namespace CapacityWatch {
                 if(c.Mode==Modes.Cloud)History.Delay(next,now,c.Interval);
                 if(c.Mode!=Modes.Local || oldFirst!=History.Rows.FirstOrDefault())store.Save(c,History);
                 Latest=next;
-                if(c.Mode==Modes.Cloud && Book.MustPause(next.Problem))Watching=false;
+                if(c.Mode==Modes.Cloud && Book.MustPause(next.Problem))Stop();
                 Due=Watching ? (c.Mode==Modes.Cloud ? History.NextCloud:now+Cadence()) : 0;
             }catch {BlockDisk();}
             Changed();

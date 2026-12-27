@@ -1,16 +1,16 @@
 # OCI Capacity Watch
 
-[English](README.en.md) · [三分钟上手](docs/QUICKSTART.md) · [版本说明](docs/RELEASE.md)
+[English](README.en.md) · [第一次使用](docs/QUICKSTART.md) · [本版改动](docs/RELEASE.md) · [分发校验](docs/PORTABLE.md)
 
-Windows 桌面容量监控器。把两档 OCI Flex 规格放在一起看，有可选库存时发出本机提醒，清楚区分缺货、限流和数据过期。
+Windows 桌面应用，帮你查看 Oracle Cloud 两档 Flex 规格的库存、对比多个区域、辨别查询失败和真实缺货。已有监控程序时也可以只读本地报告。
 
-**Windows x64 · .NET Framework 4.8 · 中文界面 · MIT · v0.4.0**
+**Windows x64 · .NET Framework 4.8 · 中文 / English · MIT · v0.5.0**
 
-*Monitor two OCI Flex shapes, distinguish unavailable capacity from failed checks, and get a local alert. Optional one-shot provisioning for Osaka A1 is off by default. No background service. This independent project has no affiliation with Oracle.*
+从 [GitHub Releases](https://github.com/pangyi359-prog/oci-capacity-watch/releases) 查找名称包含 **windows-x64-portable** 的已签名 ZIP。若该版本没有发布附件，请等待验收或按下文从源码构建。GitHub 的 Source code 压缩包需要自行编译。
 
-![离线演示中的容量看板，所有数据均为模拟](docs/overview.png)
+![便携版快速开始，未连接任何账户](docs/welcome.png)
 
-上图是模拟场景。容量报告既不锁定库存，也不能证明配置免费或一定创建成功。**自动创建默认关闭。** 只要不单独授权，打开窗口、检查容量、开启监控和接收到货提醒都不会提交实例请求。
+**自动创建和外部转发默认关闭。** 打开应用、看演示、开始监控、查看可用库存均不授予创建权限。容量报告不能锁定库存或证明费用为零。
 
 ## 三种使用方式
 
@@ -18,14 +18,16 @@ Windows 桌面容量监控器。把两档 OCI Flex 规格放在一起看，有�
 |---|---|---|
 | 离线演示 | 第一次体验，切换两档有货、无货、限流、超时等场景 | 无需账户。只展示应用内预览，不发送 Windows 通知 |
 | 本地报告 | 已有兼容的容量报告生成程序 | 每 10 秒复读用户选择的本地 JSON，不发 OCI 请求，不接管原程序 |
-| OCI 直连 | 想自己查询两个标准 Flex 规格 | 用户主动确认后使用独立的 Python 3.12 和 OCI SDK 环境，默认等待间隔 300 秒 |
+| OCI 直连 | 在自己的 OCI 账户中查询 | 完整便携版自带 Python 和 SDK，确认后查询。默认每轮完成后等待 300 秒 |
 
 ## 打开使用
 
-1. 便携包用户先核对来源和 SHA-256，完整解压后双击 **CapacityWatch.exe**。保留同目录下的 bridge 文件夹。源码用户见下方构建步骤。
-2. 首次默认离线。在「模拟场景」中先选「两档暂无库存」，再选「首选有货」，可看到应用内到货提示。模拟数据不会进入真实历史。
-3. 打开「连接设置」选择 [本地报告](docs/REPORT.md) 或 [OCI 直连](docs/CONNECT.md)。保存后点击「立即检查」或「开始监控」。新开窗口默认不会自动恢复云端查询。
-4. 「巡检记录」可按结果筛选和翻页。「库存提醒」显示本机已生成的提醒。记录生成不保证 Windows 一定展示了横幅。保持窗口打开或最小化即可监控。点击暂停或关闭窗口停止，关闭后没有驻留服务。
+1. 对照发布说明核验 ZIP 摘要和发布者，完整解压到本机新目录，双击 **CapacityWatch.exe**。保持 `bridge` 和 `ocw-runtime` 文件夹原样。无需管理员权限、安装 Python 或修改 PATH。
+2. 选择「打开演示」，切换到「两档暂无库存」，再切到「首选有货」。演示只显示应用内提醒。在左下角可切换语言、返回快速开始或运行离线自检。
+3. 选择[本地报告](docs/REPORT.md)或[设置连接](docs/CONNECT.md)。真实查询需要自己的 OCI API 配置和相应读取权限。保存后选择「立即检查」或「开始监控」，核对确认框后再联网。
+4. 保持窗口打开或最小化。暂停或关闭即停止查询，没有驻留服务。「立即检查」在监控时禁用，暂停后可手动查询。暂停会解除外部转发和创建授权。已生成提醒可在「库存提醒」查看，Windows 可能受通知设置影响。重新打开不会自动联网。
+
+![模拟库存概览](docs/overview.png)
 
 要在启动时自动读取本地文件，可加上以下参数。
 
@@ -49,13 +51,23 @@ Windows 桌面容量监控器。把两档 OCI Flex 规格放在一起看，有�
 
 ## 第一次连接
 
-只看本机已有的容量报告可跳过这一步。直连用户可手动运行随包的 `setup-sdk.cmd`，在专用目录安装锁定版本。然后选择「查找专用环境」。如果不确定所选解释器、配置或权限来源，请先停下。
+只看本地文件可跳过。完整便携版选择「快速开始 → 离线自检」，确认随包组件可用，再选择「设置连接」。打开「第一次连接？」查看配置步骤。可选的手动安装流程只供源码版和基础版使用。
 
 ![合成示例，演示连接设置和账户检查](docs/guide.png)
 
 - **读取可用域** 只获取指定区域的列表。选择后需点「填入可用域」并保存。也可直接手填。
 - **大阪条件初查** 另读主区域、订阅和 A1 区域配额中的已用量与剩余量，不查月度计费用量。配额足够时也可能缺货、订阅证据不足或需要付费。结果展示 5 分钟，切换配置即清空。
 - 两项均需单独确认。不会启动轮询、核价、请求实例或代替后续授权。具体接口、故障说明及手工方法见[连接指南](docs/CONNECT.md)。
+
+## 看不同区域和变化趋势
+
+- **多区域看板** 支持最多四个来源。每次保存一个连接后在看板添加，也可直接挑选本地报告。确认后按顺序读取，各来源独立退避。看板不自动创建、不转发外部提醒。
+- **巡检记录** 支持 1 小时、6 小时、24 小时和 7 天。按检查时间分 12 段，统计范围受最近 180 条记录限制。无数据和异常不会计入缺货，也不用于预测到货时间。
+- **[转发提醒](docs/FORWARDING.md)** 仅限单区域直连的持续监控。可选 Telegram 或发到本人邮箱。显式确认后仅在当前会话使用，取消、改换来源或退出会清除设置。不会补发此前的提醒。
+
+![多区域模拟对比](docs/regions.png)
+
+![离线样本的区间统计](docs/trends.png)
 
 ## 可选功能 · 有货后尝试创建一台大阪 A1
 
@@ -93,11 +105,11 @@ $python = Join-Path $env:LOCALAPPDATA 'OCI Capacity Watch\sdk-0.3.0\Scripts\pyth
 .\test.cmd $python --sdk
 ```
 
-在干净的 Git 工作树可通过 `py -3.12 tools\package.py` 构建仅含许可清单内文件的便携 ZIP。归档的 BUILD.txt 和 SHA256SUMS.txt 对应此次构建。经典 C# 编译器每次构建的字节不一定相同，请以实际分发包哈希为准。没有远端发布步骤。
+维护者请阅读[便携版构建与校验](docs/PORTABLE.md)和[发布检查表](docs/RELEASE-CHECKLIST.md)。`tools/package.py` 默认只生成基础版。完整便携版要求锁定的 Windows 运行时、25 个依赖和第三方声明。两种本地构建均为待审包。
 
 ## 数据与卸载
 
-当前用户的 `%LOCALAPPDATA%\OCI Capacity Watch\v2` 继续保存 v0.2 至 v0.4 的本机偏好和监控摘要，主看板共用单窗口锁。v0.1 使用独立的 v1 目录。提交记录另存于 `%LOCALAPPDATA%\OCI Capacity Watch\once`。只要记录存在，自动创建就会锁定。不要删除、回滚或覆盖这些记录来重试。
+当前用户的 `%LOCALAPPDATA%\OCI Capacity Watch\v2` 继续保存 v0.2 至 v0.5 的本机偏好和监控摘要，主看板共用单窗口锁。v0.1 使用独立的 v1 目录。提交记录另存于 `%LOCALAPPDATA%\OCI Capacity Watch\once`。只要记录存在，自动创建就会锁定。不要删除、回滚或覆盖这些记录来重试。
 
 没有开机自启、计划任务或遥测。卸载时关闭窗口，移除独立的解压目录和自己创建的快捷方式。卸载不会回收云资源，也不会撤回已发送的请求。请妥善保存复核材料和提交记录，不要删除其他程序、OCI 账户配置或密钥。
 
@@ -106,4 +118,4 @@ $python = Join-Path $env:LOCALAPPDATA 'OCI Capacity Watch\sdk-0.3.0\Scripts\pyth
 - [安全与隐私](SECURITY.md) · [贡献约定](CONTRIBUTING.md) · [许可](LICENSE)
 - [Oracle 容量报告](https://docs.oracle.com/en-us/iaas/tools/python/latest/api/core/models/oci.core.models.ComputeCapacityReport.html) · [Oracle 账户免费范围](https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm)
 
-应用代码和自绘图形使用 MIT 许可。可选的 Python、OCI SDK 及其他第三方依赖独立安装并遵循各自许可证，未随程序捆绑分发。
+应用代码和自绘图形采用 MIT 许可。完整便携版中的 Python、OCI SDK 及其他组件各自保留上游许可，详见包内 `licenses` 和 `ocw-runtime/LICENSE.txt`。本项目由社区独立维护。

@@ -82,8 +82,11 @@ namespace CapacityWatch {
             temp=Path.Combine(Path.GetTempPath(),"ocw-tests-"+Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(temp);
             try {
-                if(args.Length==2 && args[0]=="--render"){ShotSet(args[1]);RenderInspector(args[1]);}
+                if(args.Length==2 && args[0]=="--render"){ShotSet(args[1]);RenderInspector(args[1]);RenderPortable(args[1]);}
+                else if(args.Length==2 && args[0]=="--v5-render"){RenderPortable(args[1]);}
                 else if(args.Length==1 && args[0]=="--inspect-tests")CompleteRunChecks();
+                else if(args.Length==1 && args[0]=="--v5-tests")V5Checks();
+                else if(args.Length==1 && args[0]=="--bundle-checks")BundleChecks();
                 else if(args.Length==2 && args[0]=="--check-local")SeeLocal(args[1]);
                 else if(args.Length==3 && args[0]=="--restart-fixture")RestartCase(args[1],args[2]);
                 else {
@@ -98,6 +101,7 @@ namespace CapacityWatch {
                     if(guide!=71)throw new Exception("Incomplete guide checks: "+guide);
                     Console.WriteLine("GUIDE_CHECKS "+guide);
                     CompleteRunChecks();
+                    V5Checks();
                 }
                 Console.WriteLine(args.Length==0 ? "OK count="+passed.Count+" skipped=0":"OK "+args[0]+" completed");return 0;
             }catch(Exception e){

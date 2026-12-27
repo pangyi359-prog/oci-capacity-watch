@@ -162,14 +162,8 @@ namespace CapacityWatch {
                 }
                 if(Obj(r,"capacity")==null)return Sample.Bad(Issue.Missing,now,region);
                 Sample sample=Project(Obj(r,"capacity"),region,start,now,interval,null);
-                var note=new List<string>();
-                object mode=Get(o,"auto_create_allowed");
-                if(mode is bool)note.Add((bool)mode?"上游创建开关已开":"上游创建开关已关");
-                int attempts=Num(o,"launch_attempts");
-                if(attempts>=0)note.Add("上游登记 "+attempts+" 次");
-                note.Add("上游周期 "+interval+" 秒");
-                if(sample.Report>=start)note.Add("报告时差 "+(sample.Report-start)+" 秒");
-                sample.OriginNote=String.Join("    ·    ",note);
+                sample.Origin=new ReportOrigin(Get(o,"auto_create_allowed") as bool?,
+                    Num(o,"launch_attempts"),interval,sample.Report-start);
                 return sample;
             }catch {return Sample.Bad(Issue.Invalid,now);}
         }

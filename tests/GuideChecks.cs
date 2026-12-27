@@ -15,13 +15,14 @@ namespace CapacityWatch {
         }
         static void ExampleAccount(Dashboard ui) {
             ui.Page(3);ui.SelectMode(2);
+            ui.Ui<TextBox>("PyInput").Text=@"C:\Apps\CapacityWatch\ocw-runtime\python.exe";
             ui.Ui<TextBox>("Profile").Text="EXAMPLE";
             ui.ShowDiscovery(new Discovery("read"){
                 Domains=new[]{"TEST:AP-OSAKA-1-AD-1"},Home="match",Billing="classic_term",
                 Quota="measured",Cores=2,Memory=12
-            },new Settings {Mode=Modes.Cloud,Profile="EXAMPLE"});
-            ui.Ui<TextBlock>("DiscoveryMeta").Text="模拟数据  ·  未连接账户";
-            ui.Ui<TextBlock>("DiscoveryTitle").Text="演示  ·  1 个可用域";
+            },new Settings {Mode=Modes.Cloud,Profile="EXAMPLE",Python=ui.Ui<TextBox>("PyInput").Text});
+            ui.Ui<TextBlock>("DiscoveryMeta").Text=L.S("模拟数据  ·  未连接账户","Sample  ·  No account access");
+            ui.Ui<TextBlock>("DiscoveryTitle").Text=L.S("演示  ·  1 个可用域","Demo  ·  1 AD");
             Pump();
         }
         static int GuideChecks() {
@@ -114,6 +115,9 @@ namespace CapacityWatch {
                 Expect(ui.Ui<StackPanel>("CloudForm").IsVisible && !ui.Run.Watching,"setup opens without querying");
                 Expect(!ui.Ui<Button>("Once").IsVisible && ui.Ui<Button>("SaveTop").IsVisible,"sticky save in editor");
                 Expect(ui.Ui<TextBlock>("DiscoveryText").Text.Contains("已用和剩余配额"),"guide discloses used and available quota");
+                // A portable build now prefills its interpreter. Exercise the
+                // original missing-interpreter case explicitly on both layouts.
+                ui.Ui<TextBox>("PyInput").Clear();
                 Press(ui,"ReadDomains");
                 Expect(ui.Ui<TextBlock>("DiscoveryText").Text.Contains("Python"),"missing Python prompts setup");
                 ui.Ui<TextBox>("PyInput").Text=c.Python;

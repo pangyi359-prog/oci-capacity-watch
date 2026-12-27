@@ -22,7 +22,7 @@ namespace CapacityWatch {
         public Sample Observation;
         public bool QuoteMissing, PriorUnresolved;
         public bool Good {get{return Problem==null;}}
-        public string Outcome {get{return Good?(Observation.Negative()?"两档缺货":Observation.Winner()==1?"首选可用":"备选可用"):Problem;}}
+        public string Outcome {get{return Good?(Observation.Negative()?L.T("两档缺货"):Observation.Winner()==1?L.T("首选可用"):L.T("备选可用")):Problem;}}
 
         // The upstream report is immutable. A later poll can deem it stale or fail a separate
         // identity lookup. Neither of those observation-local facts changes the report bytes.
@@ -71,20 +71,20 @@ namespace CapacityWatch {
         }
         static string ErrorText(Fields round,Issue issue) {
             var errors=Reports.Obj(round,"errors");
-            if(errors!=null && errors.ContainsKey("identity"))return "身份查询异常";
-            if(issue==Issue.Throttled)return "请求限流";
-            if(issue==Issue.Timeout)return "请求超时";
-            if(issue==Issue.Clock)return "时间异常";
-            if(issue==Issue.Missing)return "缺少报告";
-            if(issue==Issue.Partial)return "容量不完整";
-            if(issue==Issue.None)return "规格不支持";
-            return "查询未确认";
+            if(errors!=null && errors.ContainsKey("identity"))return L.T("身份查询异常");
+            if(issue==Issue.Throttled)return L.T("请求限流");
+            if(issue==Issue.Timeout)return L.T("请求超时");
+            if(issue==Issue.Clock)return L.T("时间异常");
+            if(issue==Issue.Missing)return L.T("缺少报告");
+            if(issue==Issue.Partial)return L.T("容量不完整");
+            if(issue==Issue.None)return L.T("规格不支持");
+            return L.T("查询未确认");
         }
         public static RunRow Parse(string json,long now) {
             Fields o;
             try {o=JsonInput.Parse<Fields>(json);}
-            catch {throw new RunDataError("记录不是完整的 JSON，或包含重复字段。请等待本轮写完后刷新。");}
-            if(o==null)throw new RunDataError("记录格式不受支持。");
+            catch {throw new RunDataError(L.T("记录不是完整的 JSON，或包含重复字段。请等待本轮写完后刷新。"));}
+            if(o==null)throw new RunDataError(L.T("记录格式不受支持。"));
             var round=Reports.Obj(o,"round");
             var region=Reports.Str(o,"region");
             var tenant=Reports.Str(o,"tenancy");
@@ -93,15 +93,15 @@ namespace CapacityWatch {
             int interval=Reports.Num(o,"interval_seconds");
             if(!Util.Region(region) || String.IsNullOrWhiteSpace(tenant) || tenant.Length>255 || tenant!=tenant.Trim()
                || tenant.Any(Char.IsControl) || ts.ToUnixTimeSeconds()<=0 || round==null || interval<15 || interval>3600)
-                throw new RunDataError("请使用带区域、租户标记、时间、周期和 round 的同源状态及记录文件。");
+                throw new RunDataError(L.T("请使用带区域、租户标记、时间、周期和 round 的同源状态及记录文件。"));
             if(identity!=null && identity.ContainsKey("region") && Reports.Str(identity,"region")!=region)
-                throw new RunDataError("一条记录内的区域不一致，已停止合并。");
-            if(ts.ToUnixTimeSeconds()>now+30) throw new RunDataError("记录的检查时间晚于本机。请核对时钟。");
+                throw new RunDataError(L.T("一条记录内的区域不一致，已停止合并。"));
+            if(ts.ToUnixTimeSeconds()>now+30) throw new RunDataError(L.T("记录的检查时间晚于本机。请核对时钟。"));
             var ad=Reports.Str(identity,"ad");
             if((Reports.Get(round,"identity")!=null && identity==null) ||
                (identity!=null && identity.ContainsKey("ad") && (String.IsNullOrWhiteSpace(ad) || ad.Length>255 ||
                     ad.Any(Char.IsControl) || ad!=ad.Trim())))
-                throw new RunDataError("身份或可用域标记无法识别，已停止合并。");
+                throw new RunDataError(L.T("身份或可用域标记无法识别，已停止合并。"));
             var cap=Reports.Obj(round,"capacity");
             var when=Timestamp(Reports.Str(cap,"generated_at"));
             long reported=when.ToUnixTimeSeconds();
@@ -123,10 +123,10 @@ namespace CapacityWatch {
             // Classify historical reports at observation time. Never recycle a historical result as current inventory.
             var s=Reports.LocalParsed(o,Math.Max(row.Time,reported));
             row.Observation=s;
-            if(reported>now+30)row.Problem="时间异常";
+            if(reported>now+30)row.Problem=L.T("时间异常");
             else if(s.Problem!=Issue.None || (!s.Negative() && s.Winner()==0))row.Problem=ErrorText(round,s.Problem);
-            else if(!hasId)row.Problem="标识未确认";
-            else if(reported>row.Time+3600)row.Problem="报告延迟异常";
+            else if(!hasId)row.Problem=L.T("标识未确认");
+            else if(reported>row.Time+3600)row.Problem=L.T("报告延迟异常");
             row.Fingerprint=Util.Digest(String.Join("|",row.Scope,row.Domain,row.Evidence,row.Ticks,row.ReportTicks,interval,order,mode,authorization,
                 row.Key,s.Id,s.Problem,s.A.Status,s.A.Count,s.B.Status,s.B.Count,row.Problem,row.QuoteMissing,row.PriorUnresolved));
             return row;
@@ -163,20 +163,20 @@ namespace CapacityWatch {
             }
         }
         public bool Fresh(long now) {return now>=ReadAt-2 && now>=Last.Time-30 && now<FreshUntil;}
-        public string OrderCount {get{return CounterProblem || Last.Attempts<0?"未确认":Last.Attempts.ToString("N0",Util.Inv);}}
+        public string OrderCount {get{return CounterProblem || Last.Attempts<0?L.T("未确认"):Last.Attempts.ToString("N0",Util.Inv);}}
         public string Decision(long now) {
-            if(!Fresh(now))return "报告过期，当前状态未知";
-            if(CounterProblem)return "登记计数异常，需核对";
-            if(Last.Mode=="MONITORING_ONLY" && Last.Authorized==false)return "仅监控，自动创建关闭";
-            if(Last.Mode=="AUTO_CREATE_ARMED" && Last.Authorized==true)return "上游允许创建，结果待核对";
-            if(Last.Mode=="INSTANCE_RUNNING" && Last.Authorized==false)return "上游报告已有运行实例";
-            return "上游创建状态未确认";
+            if(!Fresh(now))return L.T("报告过期，当前状态未知");
+            if(CounterProblem)return L.T("登记计数异常，需核对");
+            if(Last.Mode=="MONITORING_ONLY" && Last.Authorized==false)return L.T("仅监控，自动创建关闭");
+            if(Last.Mode=="AUTO_CREATE_ARMED" && Last.Authorized==true)return L.T("上游允许创建，结果待核对");
+            if(Last.Mode=="INSTANCE_RUNNING" && Last.Authorized==false)return L.T("上游报告已有运行实例");
+            return L.T("上游创建状态未确认");
         }
         RunHistory(long now) {ReadAt=now;}
         static void Check(bool ok,string message) {if(!ok)throw new RunDataError(message);}
         static string Decode(byte[] buf,int n,bool first) {
             if(n>0 && buf[n-1]==13)--n;
-            Check(n>0,"日志含空记录，无法核对。");
+            Check(n>0,L.T("日志含空记录，无法核对。"));
             string line=new UTF8Encoding(false,true).GetString(buf,0,n);
             if(first && line[0]=='\ufeff')line=line.Substring(1);
             return line;
@@ -187,12 +187,12 @@ namespace CapacityWatch {
             while(bytes>0) {
                 stop.ThrowIfCancellationRequested();
                 int n=source.Read(part,0,Math.Min(bytes,part.Length));
-                Check(n>0,"巡检日志在读取时被截断，请刷新。");
+                Check(n>0,L.T("巡检日志在读取时被截断，请刷新。"));
                 bytes-=n;int start=0;
                 while(start<n) {
                     int end=Array.IndexOf(part,(byte)10,start,n-start);
                     int len=(end<0?n:end)-start;
-                    Check(count+len<=Limit,"存在超过 1 MiB 的单条记录。");
+                    Check(count+len<=Limit,L.T("存在超过 1 MiB 的单条记录。"));
                     Buffer.BlockCopy(part,start,line,count,len); count+=len;
                     if(end<0)break;
                     yield return Decode(line,count,first);
@@ -204,21 +204,21 @@ namespace CapacityWatch {
         static void LocalFile(string path,string suffix) {
             Check(Util.LocalPath(path) && path.EndsWith(suffix,StringComparison.OrdinalIgnoreCase)
                   && File.Exists(path) && (File.GetAttributes(path)&FileAttributes.Offline)==0,
-                  "请选择普通本机目录内的 "+suffix+" 文件。网络、链接和占位文件不可用。");
+                  L.T("请选择普通本机目录内的 ")+suffix+L.T(" 文件。网络、链接和占位文件不可用。"));
         }
         static string LogHash(string path,CancellationToken stop) {
             LocalFile(path,".jsonl");
             using(var stream=new FileStream(path,FileMode.Open,FileAccess.Read,FileShare.ReadWrite|FileShare.Delete))
             using(var h=SHA256.Create()) {
-                Check(stream.Length>0 && stream.Length<=MaxBytes,"巡检日志为空或超过 256 MiB。");
+                Check(stream.Length>0 && stream.Length<=MaxBytes,L.T("巡检日志为空或超过 256 MiB。"));
                 byte[] block=new byte[65536];int n;int limit=(int)stream.Length;
                 while(limit>0) {
                     stop.ThrowIfCancellationRequested();n=stream.Read(block,0,Math.Min(limit,block.Length));
-                    Check(n>0,"日志已改变，请重新读取。");limit-=n;
+                    Check(n>0,L.T("日志已改变，请重新读取。"));limit-=n;
                     h.TransformBlock(block,0,n,null,0);
                 }
                 h.TransformFinalBlock(new byte[0],0,0);
-                Check(stream.Position==stream.Length,"日志已改变，请重新读取。");
+                Check(stream.Position==stream.Length,L.T("日志已改变，请重新读取。"));
                 return Convert.ToBase64String(h.Hash);
             }
         }
@@ -232,15 +232,15 @@ namespace CapacityWatch {
             int max=-1;
             foreach(string line in lines) {
                 stop.ThrowIfCancellationRequested();
-                Check(records.Count<MaxRows,"记录超过 100,000 行，请使用较小的连续日志片段。");
+                Check(records.Count<MaxRows,L.T("记录超过 100,000 行，请使用较小的连续日志片段。"));
                 var row=RunRow.Parse(line,now);
-                Check(row.Scope==current.Scope,"状态与日志的租户标记或区域不一致，已停止合并。");
+                Check(row.Scope==current.Scope,L.T("状态与日志的租户标记或区域不一致，已停止合并。"));
                 if(row.Domain!=null) {
-                    Check(domain==null || domain==row.Domain,"发现不同的可用域，已停止合并。");
+                    Check(domain==null || domain==row.Domain,L.T("发现不同的可用域，已停止合并。"));
                     domain=row.Domain;
                 }
                 if(h.Last!=null) {
-                    Check(row.Ticks>h.Last.Ticks,"检查时间重复或顺序异常，无法确认统计范围。");
+                    Check(row.Ticks>h.Last.Ticks,L.T("检查时间重复或顺序异常，无法确认统计范围。"));
                     if(row.Time-h.Last.Time>2*h.Last.Interval) {
                         h.All.Gaps++;
                         if(row.Time>now-86400)h.Day.Gaps++;
@@ -255,12 +255,12 @@ namespace CapacityWatch {
                     if(seen.TryGetValue(row.Key,out prior)) {
                         h.Duplicates++;
                         if(prior.Evidence!=row.Evidence) {
-                            prior.Problem=row.Problem="同一标识有冲突";
-                        } else row.Problem="重复报告";
+                            prior.Problem=row.Problem=L.T("同一标识有冲突");
+                        } else row.Problem=L.T("重复报告");
                     } else {
                         seen.Add(row.Key,row);
                         if(row.Good) {
-                            if(row.ReportTicks<=watermark)row.Problem="报告时间未推进";
+                            if(row.ReportTicks<=watermark)row.Problem=L.T("报告时间未推进");
                             else watermark=row.ReportTicks;
                         }
                     }
@@ -268,7 +268,7 @@ namespace CapacityWatch {
                 records.Add(row);h.Last=row;
             }
             Check(h.Last!=null && current.Fingerprint==h.Last.Fingerprint,
-                  "状态与日志末行尚未同步。请确认文件来源，稍后手动刷新。");
+                  L.T("状态与日志末行尚未同步。请确认文件来源，稍后手动刷新。"));
             foreach(var row in records) {
                 h.All.Add(row);
                 if(row.Time>now-86400 && row.Time<=now+30) {
@@ -293,14 +293,14 @@ namespace CapacityWatch {
             using(var stream=new FileStream(lines,FileMode.Open,FileAccess.Read,FileShare.ReadWrite|FileShare.Delete,65536,FileOptions.SequentialScan))
             using(var digest=SHA256.Create()) {
                 long length=stream.Length;
-                Check(length>0 && length<=MaxBytes,"巡检日志为空或超过 256 MiB。");
+                Check(length>0 && length<=MaxBytes,L.T("巡检日志为空或超过 256 MiB。"));
                 using(var copy=new CryptoStream(stream,digest,CryptoStreamMode.Read)) {
                     result=FromRows(snapshot,ReadLines(copy,(int)length,stop),now,stop);
-                    Check(copy.ReadByte()==-1 && Convert.ToBase64String(digest.Hash)==oldHash,"读取期间日志有变化，请刷新。");
+                    Check(copy.ReadByte()==-1 && Convert.ToBase64String(digest.Hash)==oldHash,L.T("读取期间日志有变化，请刷新。"));
                 }
             }
             LocalFile(state,".json");
-            Check(snapshot==Util.ReadSmall(state,Limit) && oldHash==LogHash(lines,stop),"文件更新中，稍后请刷新。");
+            Check(snapshot==Util.ReadSmall(state,Limit) && oldHash==LogHash(lines,stop),L.T("文件更新中，稍后请刷新。"));
             return result;
         }
     }

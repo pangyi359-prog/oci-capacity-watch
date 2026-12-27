@@ -16,6 +16,7 @@ goto done
 "%~1" -I -B -X utf8 tests\Provision.py || exit /b 1
 "%~1" -I -B -X utf8 tests\Diagnostics.py || exit /b 1
 "%~1" -I -B -X utf8 tests\Setup.py || exit /b 1
+"%~1" -I -B -X utf8 tests\Forwarding.py || exit /b 1
 "%~1" -I -B -X utf8 tests\SlotRecovery.py "%FIX%" crash
 if not "%errorlevel%"=="23" exit /b 1
 "%~1" -I -B -X utf8 tests\SlotRecovery.py "%FIX%" reopen || exit /b 1
