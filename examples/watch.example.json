@@ -1,0 +1,36 @@
+{
+  "tenancy": "example-synthetic-scope",
+  "region": "ap-osaka-1",
+  "checked_at_utc": "2025-01-15T10:20:00Z",
+  "interval_seconds": 300,
+  "launch_attempts": 0,
+  "mode": "MONITORING_ONLY",
+  "auto_create_allowed": false,
+  "round": {
+    "identity": {
+      "region": "ap-osaka-1",
+      "ad": "TEST:AP-OSAKA-1-AD-1"
+    },
+    "errors": {},
+    "capacity": {
+      "generated_at": "2025-01-15T10:20:08Z",
+      "request_id": "example-archived-sample-5",
+      "rows": {
+        "FORMAL": [
+          {
+            "status": "OUT_OF_HOST_CAPACITY",
+            "available_count": null,
+            "fault_domain": null
+          }
+        ],
+        "TEMP": [
+          {
+            "status": "OUT_OF_HOST_CAPACITY",
+            "available_count": null,
+            "fault_domain": null
+          }
+        ]
+      }
+    }
+  }
+}

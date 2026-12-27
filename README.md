@@ -4,7 +4,7 @@
 
 Windows 桌面容量监控器。把两档 OCI Flex 规格放在一起看，有可选库存时发出本机提醒，清楚区分缺货、限流和数据过期。
 
-**Windows x64 · .NET Framework 4.8 · 中文界面 · MIT · v0.3.0**
+**Windows x64 · .NET Framework 4.8 · 中文界面 · MIT · v0.4.0**
 
 *Monitor two OCI Flex shapes, distinguish unavailable capacity from failed checks, and get a local alert. Optional one-shot provisioning for Osaka A1 is off by default. No background service. This independent project has no affiliation with Oracle.*
 
@@ -34,6 +34,18 @@ Windows 桌面容量监控器。把两档 OCI Flex 规格放在一起看，有�
 ```
 
 该路径只是示例，请选可信的本机文件。不要将真实报告加入仓库。[合成示例](examples/status.example.json) 故意采用历史时间，打开时应显示过期。
+
+## 已有监控程序，怎样看它查了多少次
+
+进入本地报告模式，打开「巡检记录 → 核对上游日志」。也可以直接运行下面的命令，支持与已打开的主看板并行，无需安装 Python。
+
+```powershell
+.\CapacityWatch.exe --inspect "C:\Reports\status.json" "C:\Reports\checks.jsonl"
+```
+
+核对窗口把**留存巡检、有效报告、有货可选和登记创建尝试**分开显示。缺货与查询失败分别统计。按 F5 手动更新，文件更新中或数据过期时隐藏当前库存。它不订阅通知、不查看账户、不触发真实提交。详见[格式、示例和边界](docs/INSPECT.md)。
+
+![合成数据，显示一份状态文件与逐行日志的核对结果](docs/inspector.png)
 
 ## 第一次连接
 
@@ -85,7 +97,7 @@ $python = Join-Path $env:LOCALAPPDATA 'OCI Capacity Watch\sdk-0.3.0\Scripts\pyth
 
 ## 数据与卸载
 
-当前用户的 `%LOCALAPPDATA%\OCI Capacity Watch\v2` 继续保存 v0.2 与 v0.3 的本机偏好和监控摘要，共用单窗口锁。v0.1 使用独立的 v1 目录。提交记录另存于 `%LOCALAPPDATA%\OCI Capacity Watch\once`。只要记录存在，自动创建就会锁定。不要删除、回滚或覆盖这些记录来重试。
+当前用户的 `%LOCALAPPDATA%\OCI Capacity Watch\v2` 继续保存 v0.2 至 v0.4 的本机偏好和监控摘要，主看板共用单窗口锁。v0.1 使用独立的 v1 目录。提交记录另存于 `%LOCALAPPDATA%\OCI Capacity Watch\once`。只要记录存在，自动创建就会锁定。不要删除、回滚或覆盖这些记录来重试。
 
 没有开机自启、计划任务或遥测。卸载时关闭窗口，移除独立的解压目录和自己创建的快捷方式。卸载不会回收云资源，也不会撤回已发送的请求。请妥善保存复核材料和提交记录，不要删除其他程序、OCI 账户配置或密钥。
 

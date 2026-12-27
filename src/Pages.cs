@@ -95,7 +95,8 @@ namespace CapacityWatch {
                 Info(holder,"04   读懂库存和提醒","报告表示一个时间点的容量，不保证免费或预留。首选明确无货时才提示可用备选。选择改变后提醒一次，报告重复、旧数据、暂时失败和短暂断网不会重新触发。同一来源最多保留 180 条记录，所有时间按系统本地时区显示。");
                 Info(holder,"05   记录与故障处理","监控数据存于 %LOCALAPPDATA%\\OCI Capacity Watch\\v2。记录异常时暂停该来源，先备份并核对。一次提交记录单独保存在同级 once 目录。切勿删除、回滚或覆盖该目录。");
                 Info(holder,"06   可选自动创建","默认关闭。仅支持大阪 A1、签名核价单与独立的会话授权。预检只查资料，启用后有货可提交一次真实创建。若已有请求或结果不明，先到控制台核对，不要移除 once 记录。详见 docs/AUTO.md。");
-                Info(holder,"关于此应用","OCI Capacity Watch  ·  v0.3.0    非 Oracle 官方产品。没有费用担保或后台服务。开源许可证见分发包根目录 LICENSE。");
+                Info(holder,"07   核对原有程序的巡检","本地报告模式下进入「巡检记录」，选择「核对上游日志」并打开与状态文件配套的 JSONL。新窗口单独统计巡检、有效报告和登记创建尝试次数，不接管原有程序。");
+                Info(holder,"关于此应用","OCI Capacity Watch  ·  v0.4.0    非 Oracle 官方产品。没有费用担保或后台服务。开源许可证见分发包根目录 LICENSE。");
                 return;
             }
             bool alerts=page==2;
@@ -112,6 +113,7 @@ namespace CapacityWatch {
                 for(int i=0;i<names.Length;i++){
                     int ix=i;top.Children.Add(Btn(names[i],delegate {filter=ix;listPage=0;RenderOther();},filter==i));
                 }
+                if(Run.Options.Mode==Modes.Local)top.Children.Add(Btn("核对上游日志",InspectHistory,false));
                 holder.Children.Add(top);
             }
             IEnumerable<Sample> rows=Run.History.Rows;

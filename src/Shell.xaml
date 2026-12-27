@@ -124,7 +124,7 @@
      </Border>
      <Grid Margin="6,0">
       <TextBlock x:Name="ArmLabel" Text="仅监控" FontSize="12" Foreground="#9EB2D2"/>
-      <TextBlock Text="v0.3.0" HorizontalAlignment="Right" FontFamily="Segoe UI" Foreground="#9EB2D2" FontSize="13"/>
+      <TextBlock Text="v0.4.0" HorizontalAlignment="Right" FontFamily="Segoe UI" Foreground="#9EB2D2" FontSize="13"/>
      </Grid>
     </StackPanel>
    </Grid>

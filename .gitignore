@@ -17,6 +17,16 @@ __pycache__/
 .env*
 status.json
 checks.jsonl
+*.jsonl
+!examples/watch.example.jsonl
+*.status.json
+*.state.json
+*.report.json
+*.snapshot.json
+*.sqlite3-*
+*.db-*
+*.ndjson
+*.jsonl.*
 settings.json
 runtime/
 .oci-config/

@@ -82,7 +82,8 @@ namespace CapacityWatch {
             temp=Path.Combine(Path.GetTempPath(),"ocw-tests-"+Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(temp);
             try {
-                if(args.Length==2 && args[0]=="--render")ShotSet(args[1]);
+                if(args.Length==2 && args[0]=="--render"){ShotSet(args[1]);RenderInspector(args[1]);}
+                else if(args.Length==1 && args[0]=="--inspect-tests")CompleteRunChecks();
                 else if(args.Length==2 && args[0]=="--check-local")SeeLocal(args[1]);
                 else if(args.Length==3 && args[0]=="--restart-fixture")RestartCase(args[1],args[2]);
                 else {
@@ -96,6 +97,7 @@ namespace CapacityWatch {
                     int guide=GuideChecks();
                     if(guide!=71)throw new Exception("Incomplete guide checks: "+guide);
                     Console.WriteLine("GUIDE_CHECKS "+guide);
+                    CompleteRunChecks();
                 }
                 Console.WriteLine(args.Length==0 ? "OK count="+passed.Count+" skipped=0":"OK "+args[0]+" completed");return 0;
             }catch(Exception e){
@@ -106,6 +108,11 @@ namespace CapacityWatch {
                     Path.GetFullPath(Path.GetTempPath()).TrimEnd('\\') && Path.GetFileName(temp).StartsWith("ocw-tests-"))
                     Directory.Delete(temp,true);
             }
+        }
+        static void CompleteRunChecks() {
+            int run=RunChecks();
+            if(run!=92)throw new Exception("Incomplete inspector checks: "+run);
+            Console.WriteLine("INSPECTOR_CHECKS "+run);
         }
         // Core and Gui are required members of this test executable.
     }

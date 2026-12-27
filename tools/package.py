@@ -11,6 +11,7 @@ ALLOWED = (
     "docs/QUICKSTART.md", "docs/RELEASE.md", "docs/RELEASE-CHECKLIST.md", "docs/guide.png",
     "setup_sdk.py", "setup-sdk.cmd", "bridge/diagnose.py",
     "docs/REPORT.md", "docs/CONNECT.md", "docs/overview.png",
+    "docs/INSPECT.md", "docs/inspector.png", "examples/watch.example.json", "examples/watch.example.jsonl",
     "docs/AUTO.md", "docs/automatic.png", "examples/plan.example.json",
     "examples/status.example.json", "bridge/probe.py", "bridge/requirements-win-py312.lock",
     "bridge/grant.py", "bridge/readiness.py", "bridge/one_shot.py", "bridge/review.py",

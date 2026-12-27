@@ -15,6 +15,16 @@ A small, independent Windows desktop app for comparing two OCI Flex configuratio
 3. Use **连接设置** (connection settings) to choose a source. **本地报告** watches one compatible local JSON file. It uses no OCI credentials and cannot place an order. A separate producer must keep the file fresh. [Format and example](docs/REPORT.md).
 4. Select **保存并返回概览** to save. **立即检查** runs one check. **开始监控** starts polling while this window is open. **暂停监控** pauses the session. Opening the app does not reconnect to OCI. The optional `--report "C:\Reports\status.json"` argument starts local observation only.
 
+## Compare an existing status file with its run log
+
+```powershell
+.\CapacityWatch.exe --inspect "C:\Reports\status.json" "C:\Reports\checks.jsonl"
+```
+
+View retained polls, usable reports, selectable capacity, and the last recorded number of launch attempts separately. The fourth number cannot establish delivery or successful provisioning. The chart covers the preceding 24 hours. Press F5 to take another snapshot or Esc to cancel. This independent view needs neither an SDK nor access to the regular dashboard's settings, notification handler or order state. It can run alongside the dashboard. Use absolute paths on a trusted local drive.
+
+The [input guide](docs/INSPECT.md) includes a synthetic pair with five polls, four usable reports, two shortages, two selectable observations, one throttle and no recorded attempts. Old files display as stale. The chart screenshot uses a separate synthetic day.
+
 ## Direct monitoring is optional
 
 Use a trusted Windows x64 CPython 3.12 installation and a dedicated local API-key profile in `%USERPROFILE%\.oci\config`. Never paste a key, passphrase or token in the UI. Do not repurpose a production Python installation. See the [connection guide](docs/CONNECT.md).

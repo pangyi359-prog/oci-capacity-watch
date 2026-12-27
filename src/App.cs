@@ -13,16 +13,21 @@ using Forms=System.Windows.Forms;
 [assembly:AssemblyTitle("OCI Capacity Watch")]
 [assembly:AssemblyProduct("OCI Capacity Watch")]
 [assembly:AssemblyCopyright("OCI Capacity Watch contributors")]
-[assembly:AssemblyVersion("0.3.0.0")]
-[assembly:AssemblyFileVersion("0.3.0.0")]
+[assembly:AssemblyVersion("0.4.0.0")]
+[assembly:AssemblyFileVersion("0.4.0.0")]
 
 namespace CapacityWatch {
     internal static class Program {
         [STAThread]
         public static int Main(string[] args) {
             try {
+                if(args.Length==3 && args[0]=="--inspect") {
+                    var inspectorApp=new Application { ShutdownMode=ShutdownMode.OnMainWindowClose };
+                    var inspector=new RunInspector(args[1],args[2]);
+                    return inspectorApp.Run(inspector.Window);
+                }
                 if(args.Length!=0 && (args.Length!=2 || args[0]!="--report")) {
-                    MessageBox.Show("支持的参数为 --report 加本机 JSON 文件路径。","OCI Capacity Watch");
+                    MessageBox.Show("使用 --report 状态.json 或 --inspect 状态.json 巡检.jsonl。请选择本机文件。","OCI Capacity Watch");
                     return 2;
                 }
                 string path=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),

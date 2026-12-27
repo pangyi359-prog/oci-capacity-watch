@@ -115,8 +115,10 @@ namespace CapacityWatch {
             box.SelectedIndex=result.Domains.Length==1?0:-1;
             Set("DiscoveryTitle","已读取 "+result.Domains.Length+" 个可用域");
             Set("DiscoveryMeta","只读结果  ·  "+Util.At(foundAt)+"  ·  有效 5 分钟");
-            Set("DiscoveryText",box.SelectedIndex<0?"请先从下拉框选择一个可用域。不会自动保存。":
-                "核对后点「填入可用域」。这项检查不会启动监控或授权创建。");
+            bool limited=result.Billing=="classic_term" || result.Billing=="classic" || result.Billing=="term";
+            string guide=box.SelectedIndex<0?"请选择可用域。不会自动保存。":"核对后点「填入可用域」。";
+            Set("DiscoveryText",guide+(limited?"本工具不能据此确认免费或付费。仍可监控，创建保持关闭。":
+                "这项检查不会启动监控或授权创建。"));
             Ui<DockPanel>("DomainPick").Visibility=Visibility.Visible;
             if(result.Home!="skip") {
                 Evidence("HomeEvidence",Discovery.Reason(result.Home),result.Home=="match");

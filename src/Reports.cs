@@ -20,7 +20,12 @@ namespace CapacityWatch {
             Require(Take('"'));int start=pos-1;
             while(pos<text.Length) {
                 char c=text[pos++]; Require(c>=(char)32);
-                if(c=='"')return key ? Util.Json().Deserialize<string>(text.Substring(start,pos-start)):"";
+                if(c=='"') {
+                    if(!key)return "";
+                    int len=pos-start-2;
+                    if(text.IndexOf('\\',start+1,len)<0)return text.Substring(start+1,len);
+                    return Util.Json().Deserialize<string>(text.Substring(start,pos-start));
+                }
                 if(c!='\\')continue;
                 Require(pos<text.Length);
                 char e=text[pos++];
@@ -134,8 +139,11 @@ namespace CapacityWatch {
             return s.Display(now);
         }
         public static Sample Local(string json,long now) {
+            try {return LocalParsed(JsonInput.Parse<Fields>(json),now);}
+            catch {return Sample.Bad(Issue.Invalid,now);}
+        }
+        internal static Sample LocalParsed(Fields o,long now) {
             try {
-                var o=JsonInput.Parse<Fields>(json);
                 long start=Stamp(Str(o,"checked_at_utc"));
                 var region=Str(o,"region");
                 if(!Util.Region(region) || start<=0)return Sample.Bad(Issue.Invalid,now);

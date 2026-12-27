@@ -109,16 +109,20 @@ namespace CapacityWatch {
                                   FileAccess.ReadWrite,FileShare.None);
         }
         static void Atomic(string file, string raw) {
-            string tmp=file+"."+Guid.NewGuid().ToString("N")+".tmp";
+            // Preserve the same-volume replace without appending a GUID to an already long path.
+            string tmp=Path.Combine(Path.GetDirectoryName(file),"ocw-"+Guid.NewGuid().ToString("N")+".tmp");
+            bool created=false;
             try {
                 byte[] bytes=Encoding.UTF8.GetBytes(raw);
                 using(var f=new FileStream(tmp,FileMode.CreateNew,FileAccess.Write,FileShare.None)) {
+                    created=true;
                     f.Write(bytes,0,bytes.Length);
                     f.Flush(true);
                 }
                 if(File.Exists(file))File.Replace(tmp,file,null);
                 else File.Move(tmp,file);
-            }finally { if(File.Exists(tmp))File.Delete(tmp); }
+                created=false;
+            }finally { if(created && File.Exists(tmp))File.Delete(tmp); }
         }
         public void SaveSettings(Settings c) {
             Atomic(Path.Combine(DirectoryPath,"preferences.json"),Util.Json().Serialize(c));
