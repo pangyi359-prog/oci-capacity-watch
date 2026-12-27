@@ -94,7 +94,7 @@ namespace CapacityWatch {
                     if(added!=53)throw new Exception("Missing creation checks.");
                     Console.WriteLine("AUTO_CHECKS "+added);
                     int guide=GuideChecks();
-                    if(guide!=70)throw new Exception("Incomplete guide checks: "+guide);
+                    if(guide!=71)throw new Exception("Incomplete guide checks: "+guide);
                     Console.WriteLine("GUIDE_CHECKS "+guide);
                 }
                 Console.WriteLine(args.Length==0 ? "OK count="+passed.Count+" skipped=0":"OK "+args[0]+" completed");return 0;

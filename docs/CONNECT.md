@@ -31,7 +31,7 @@ py -3.12 -I -B -X utf8 .\setup_sdk.py --wheelhouse "C:\Offline\OCW-Wheels"
 
 ## 3. 可选的连接助手
 
-选择直连后有两个主动操作。每次显示解释器、配置和区域，确认前不会启动 SDK。两个操作只发 GET，不创建资源、不查库存、不读用量。可用域名称包含租户相关信息，分享截图前请遮挡。权限由租户管理员决定，不要为了获取附加结果扩大监控账户权限。
+选择直连后有两个主动操作。每次显示解释器、配置和区域，确认前不会启动 SDK。两个操作只发 GET，不创建资源、不查库存，也不调用 Usage API 查询月度计费用量。大阪初查会读取 A1 配额中当前已用和剩余的核心与内存。可用域名称包含租户相关信息，分享截图前请遮挡。权限由租户管理员决定，不要为了获取附加结果扩大监控账户权限。
 
 | 操作 | 读取内容 | 后续动作 |
 |---|---|---|
@@ -42,7 +42,7 @@ py -3.12 -I -B -X utf8 .\setup_sdk.py --wheelhouse "C:\Offline\OCW-Wheels"
 
 - **主区域**要求同一租户、主区域与区域订阅记录一致，大阪条件另要求唯一可用域。
 - **订阅**核对归属、分配、标识、期限与计费标记。接口支持分页时读到末页，无法读取后页会显示未确认。初查通过只表示当前字段符合初步要求，完整预检另检查授权截止时间。
-- **A1 配额**是本租户的可用上限。即使高于两档需求，也无法据此判断宿主机库存、免费权益或其他资源费用。
+- **A1 配额**来自资源限额接口的 `used` 和 `available`。界面展示剩余值，并在已用量非零时提示。即使高于两档需求，也无法据此判断宿主机库存、免费权益或其他资源费用。
 - **失败**不会替你改权限或切换配置。手动取消或超时会停止本次助手进程，先前已发出的只读请求无法撤回。助手无定时重试，限流后请等待。单次检查约 90 秒上限。
 
 相关接口见 Oracle 的 [身份服务](https://docs.oracle.com/en-us/iaas/tools/python/latest/api/identity/client/oci.identity.IdentityClient.html)、[订阅服务](https://docs.oracle.com/en-us/iaas/tools/python/latest/api/tenant_manager_control_plane/client/oci.tenant_manager_control_plane.SubscriptionClient.html)和[资源限额](https://docs.oracle.com/en-us/iaas/tools/python/latest/api/limits/client/oci.limits.LimitsClient.html)。

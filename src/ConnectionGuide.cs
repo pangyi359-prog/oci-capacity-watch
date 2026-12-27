@@ -65,7 +65,7 @@ namespace CapacityWatch {
             foreach(string key in new[]{"HomeEvidence","PlanEvidence","LimitsEvidence"})Set(key,"");
             Set("DiscoveryTitle","连接助手");
             Set("DiscoveryMeta","按需读取  ·  不创建资源");
-            Set("DiscoveryText","只想监控可点「读取可用域」。大阪初查还会读取主区域、订阅及配额。两项均可跳过。");
+            Set("DiscoveryText","只想监控可点「读取可用域」。大阪初查还会读主区域、订阅及已用和剩余配额。两项均可跳过。");
         }
         bool SameAccount(Settings c) {
             return page==3 && editMode==2 && c!=null && Input("PyInput")==c.Python &&
@@ -138,7 +138,7 @@ namespace CapacityWatch {
             string problem=Discovery.Validate(c,extended);
             if(problem!=null){Set("DiscoveryText",problem);return;}
             if(testing)return;
-            string purpose=extended?"读取可用域、主区域、订阅归属和分配、A1 核心与内存配额。":"仅读取当前区域可用域列表。";
+            string purpose=extended?"读取可用域、主区域、订阅归属和分配、A1 核心与内存配额（已用和剩余量）。不查月度计费用量。":"仅读取当前区域可用域列表。";
             if(MessageBox.Show(Window,"将运行下列可信解释器，用本机 OCI 配置联网。仅限本次操作。\n\n"+
                 c.Python+"\n配置名  "+c.Profile+"    区域  "+c.Region+"\n\n"+purpose+
                 "\n不查询库存，不核价，不提交创建，也不保存账户结果。\n\n允许本次只读查询吗？",

@@ -364,7 +364,7 @@
             <TextBlock x:Name="HomeEvidence" Grid.Column="1" TextWrapping="Wrap" FontSize="13" Margin="0,3"/>
             <TextBlock x:Name="PlanEvidence" Grid.Row="1" Grid.Column="1" TextWrapping="Wrap" FontSize="13" Margin="0,3"/>
             <TextBlock x:Name="LimitsEvidence" Grid.Row="2" Grid.Column="1" TextWrapping="Wrap" FontSize="13" Margin="0,3"/>
-            <TextBlock Text="未核价。库存、账户用量和实际费用需另外确认。" Grid.Row="3" Grid.Column="1" TextWrapping="Wrap" FontSize="13" Margin="0,3" Foreground="#97500D"/>
+            <TextBlock Text="未核价。库存、月度计费用量和账单需另外确认。" Grid.Row="3" Grid.Column="1" TextWrapping="Wrap" FontSize="13" Margin="0,3" Foreground="#97500D"/>
            </Grid>
           </StackPanel>
          </Border>

@@ -113,6 +113,7 @@ namespace CapacityWatch {
                 ui.Page(5);Press(ui,"AutoSettings");
                 Expect(ui.Ui<StackPanel>("CloudForm").IsVisible && !ui.Run.Watching,"setup opens without querying");
                 Expect(!ui.Ui<Button>("Once").IsVisible && ui.Ui<Button>("SaveTop").IsVisible,"sticky save in editor");
+                Expect(ui.Ui<TextBlock>("DiscoveryText").Text.Contains("已用和剩余配额"),"guide discloses used and available quota");
                 Press(ui,"ReadDomains");
                 Expect(ui.Ui<TextBlock>("DiscoveryText").Text.Contains("Python"),"missing Python prompts setup");
                 ui.Ui<TextBox>("PyInput").Text=c.Python;
