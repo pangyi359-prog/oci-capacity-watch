@@ -71,14 +71,14 @@ namespace CapacityWatch {
             var menu=Ui<StackPanel>("Navigation").Children;
             menu.Remove(nav[5]);menu.Insert(4,nav[5]);
             SetupAuto();
-            foreach(string key in new[]{"Once","Toggle","GoHistory","CloseToast","Save","CancelSettings","PickLocal","PickPython"})
+            foreach(string key in new[]{"Once","Toggle","GoHistory","CloseToast","Save","SaveTop","CancelSettings","PickLocal","PickPython"})
                 Ui<Button>(key).Click+=Click;
             Ui<ComboBox>("Scenario").SelectionChanged+=async delegate {
                 if(suppress || Run.Pending || Run.Options.Mode!=Modes.Demo)return;
                 Run.Scenario=Ui<ComboBox>("Scenario").SelectedIndex;
                 await Run.Check();
             };
-            SetupEditor();
+            SetupEditor();SetupDiscovery();
             string[] legends={"可选","无货","未确认"};
             for(int i=0;i<3;i++){
                 var holder=H();holder.Margin=new Thickness(14,0,0,0);
@@ -89,7 +89,7 @@ namespace CapacityWatch {
             Run.Alerted+=Alert;
             timer.Tick+=async delegate {await Pulse();};
             Window.Closing+=delegate(object sender,System.ComponentModel.CancelEventArgs e) {
-                closing=true; timer.Stop();CancelGrant(null);Run.Stop();
+                closing=true; timer.Stop();StopDiscovery();CancelGrant(null);Run.Stop();
                 if(Run.Pending || BusyAction) {
                     e.Cancel=true;
                     Window.IsEnabled=false;
@@ -105,6 +105,8 @@ namespace CapacityWatch {
             if(Run.WriteBlocked)Notify("历史记录无法验证","原数据已保留，已暂停本来源。请在使用指南中查看恢复方法。");
         }
         public void Page(int next) {
+            if(discoveryStop!=null){Notify("正在读取","请先取消连接助手的检查。");return;}
+            if(page==3 && next!=3)ClearDiscovery();
             if(next==3 && (BusyAction || gate.Enabled)) {
                 Notify("请先停用自动创建","正在核验或已获得授权时不能更换配置。");return;
             }
@@ -153,7 +155,7 @@ namespace CapacityWatch {
                     break;
                 case "GoHistory":Page(1);break;
                 case "CloseToast":HideToast();break;
-                case "Save":Save();break;
+                case "SaveTop":case "Save":Save();break;
                 case "CancelSettings":Page(0);break;
                 case "PickLocal":Browse(false);break;
                 case "PickPython":Browse(true);break;
@@ -198,6 +200,7 @@ namespace CapacityWatch {
             else RefreshLabels(now);
         }
         void RefreshLabels(long now) {
+            if(page==3)RefreshDiscovery();
             RefreshOrder();
             bool waiting=Run.Cooling(now);
             bool loading=Run.Pending;
@@ -207,7 +210,10 @@ namespace CapacityWatch {
             var button=Ui<Button>("Toggle");
             button.IsEnabled=!inactive && (page!=3 || running || loading) && (!BusyAction || running);
             Ui<Button>("Once").IsEnabled=!inactive && !loading && !waiting && page!=3 && !BusyAction;
-            Ui<Button>("Save").IsEnabled=!loading && !BusyAction && !gate.Enabled;
+            Ui<Button>("Save").IsEnabled=Ui<Button>("SaveTop").IsEnabled=!loading && !BusyAction && !gate.Enabled;
+            Ui<Button>("SaveTop").Visibility=page==3?Visibility.Visible:Visibility.Collapsed;
+            Ui<Button>("Once").Visibility=page==3?Visibility.Collapsed:Visibility.Visible;
+            button.Visibility=page==3 && !running && !loading?Visibility.Collapsed:Visibility.Visible;
             Ui<Button>("Once").ToolTip=waiting ? "保护间隔内不能重复请求":null;
             Set("OnceLabel", loading ? "检查中…" : (waiting?"请稍候":"立即检查"));
             Set("ToggleLabel",running?"暂停监控":loading?"取消检查":"开始监控");
@@ -235,7 +241,7 @@ namespace CapacityWatch {
             if(arrivalId!=null && (s==null || s.Id!=arrivalId || s.Winner()!=arrivalChoice))
                 HideToast();
             bool demo=Run.Options.Mode==Modes.Demo,local=Run.Options.Mode==Modes.Local;
-            Set("ModeTag",Modes.Title(Run.Options.Mode));
+            Set("ModeTag",page==3?(discoveryStop!=null?"只读联网":"已保存 · "+Modes.Title(Run.Options.Mode)):Modes.Title(Run.Options.Mode));
             Ui<Border>("ModeBg").Background=B(demo?"#FFF1D7":local?"#E0F6F0":"#E3EDFF");
             Ui<TextBlock>("ModeTag").Foreground=B(demo?"#925708":local?"#087A64":"#164FBD");
             RefreshLabels(now);
@@ -248,6 +254,7 @@ namespace CapacityWatch {
             Set("Location",region=="ap-osaka-1"?"日本 · 大阪":region=="ap-tokyo-1"?"日本 · 东京":
                 region=="ap-singapore-1"?"新加坡":region==""?"等待区域信息":"OCI 区域");
             Set("Region",region);
+            Ui<Border>("SampleMark").Visibility=demo?Visibility.Visible:Visibility.Collapsed;
             Set("Headline",s==null?"等待首次检查":s.Headline());
             string note="点击「立即检查」获取当前报告，或开始持续监控。";
             if(s!=null) {

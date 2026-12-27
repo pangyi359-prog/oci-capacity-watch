@@ -27,6 +27,12 @@
 
 只有本次授权生效后、监控开启时，新写入历史的完整直连报告才能触发。报告生成距当前最多 60 秒，复查报告使用不同的请求标识，准备提交时距生成最多 45 秒。监控状态下点击立即检查也可能触发。关闭提醒不会关闭已授权的创建。要停用请点「停用自动创建」或「暂停监控」。
 
+### 先用连接助手排除明显不适用的条件
+
+进入「自动创建 → 大阪条件初查」会打开设置页。选好解释器、配置和区域后，需再次点击「大阪条件初查」并确认才能联网。初查不会读取完整资源清单、账单、用量、历史或价格，不会生成订单。仅想看库存请用「读取可用域」或手填。
+
+如果看到“订阅类型及有效期均未确认”，请让账户管理员核对自有和分配记录的订阅类型、起止日期与升级状态。显示 ACTIVE 或 FREE_TRIAL 仍不足以满足本工具的要求。缺少历史最终回执时也不能签发核价单。下一步可继续查看库存，无需开通付费账户。
+
 ## 1. 明确将要创建的资源
 
 在仓库和分发目录外建立仅本人和复核人可访问的私有文件夹。将 [plan.example.json](../examples/plan.example.json) 复制到其中并命名为 plan.json。保留字段及类型，不要在示例原件内填真实数据。
@@ -56,7 +62,7 @@
 核价人使用自己的独立设备和[可信 Python 环境](CONNECT.md)。下面的命令从解压目录运行，示例私有目录必须预先准备。init 只做一次，密钥口令在终端隐式输入。不要使用 OCI 密钥。离线使用前先核对工具来源和校验清单。
 
 ```powershell
-$python = Join-Path $env:LOCALAPPDATA 'OCI Capacity Watch\sdk-0.2.0\Scripts\python.exe'
+$python = Join-Path $env:LOCALAPPDATA 'OCI Capacity Watch\sdk-0.3.0\Scripts\python.exe'
 $private = Join-Path $env:USERPROFILE 'PrivateReview'
 & $python -I -B -X utf8 .\bridge\review.py init "$private\reviewer.ocwkey"
 ```

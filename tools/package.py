@@ -7,7 +7,9 @@ import re
 
 ROOT = Path(__file__).resolve().parents[1]
 ALLOWED = (
-    "README.md", "LICENSE", "SECURITY.md", "CONTRIBUTING.md",
+    "README.md", "README.en.md", "LICENSE", "SECURITY.md", "CONTRIBUTING.md",
+    "docs/QUICKSTART.md", "docs/RELEASE.md", "docs/RELEASE-CHECKLIST.md", "docs/guide.png",
+    "setup_sdk.py", "setup-sdk.cmd", "bridge/diagnose.py",
     "docs/REPORT.md", "docs/CONNECT.md", "docs/overview.png",
     "docs/AUTO.md", "docs/automatic.png", "examples/plan.example.json",
     "examples/status.example.json", "bridge/probe.py", "bridge/requirements-win-py312.lock",
@@ -45,6 +47,8 @@ def main():
     for name, blob in files.items():
         if name.startswith("bridge/") and blob != (ROOT / "build" / name).read_bytes():
             raise SystemExit(f"Bridge differs from tracked bytes: {name}.")
+    # Git stores LF. The Windows command interpreter expects CRLF in the launcher.
+    files["setup-sdk.cmd"] = files["setup-sdk.cmd"].replace(b"\r\n", b"\n").replace(b"\n", b"\r\n")
     files["CapacityWatch.exe"] = (ROOT / "build" / "CapacityWatch.exe").read_bytes()
     files["BUILD.txt"] = f"Version {version}\nCommit {commit}\nTree {tree}\nPlatform windows-x64\n".encode("ascii")
     manifest = "".join(f"{hashlib.sha256(files[name]).hexdigest()}  {name}\n" for name in sorted(files))

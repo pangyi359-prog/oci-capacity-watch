@@ -124,7 +124,7 @@
      </Border>
      <Grid Margin="6,0">
       <TextBlock x:Name="ArmLabel" Text="仅监控" FontSize="12" Foreground="#9EB2D2"/>
-      <TextBlock Text="v0.2.0" HorizontalAlignment="Right" FontFamily="Segoe UI" Foreground="#9EB2D2" FontSize="13"/>
+      <TextBlock Text="v0.3.0" HorizontalAlignment="Right" FontFamily="Segoe UI" Foreground="#9EB2D2" FontSize="13"/>
      </Grid>
     </StackPanel>
    </Grid>
@@ -134,6 +134,7 @@
    <Border Background="White" BorderBrush="#DFE6EF" BorderThickness="0,0,0,1" Padding="27,16">
     <DockPanel LastChildFill="True">
      <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
+      <Button x:Name="SaveTop" Content="保存并返回概览" Style="{StaticResource Blue}" Visibility="Collapsed" Margin="0,0,8,0"/>
       <Button x:Name="Once" Margin="0,0,10,0"><StackPanel Orientation="Horizontal">
        <Path Data="M14 6 A6.6 6.6 0 1 0 14 11 M14 1 L14 6 L9 6" Stroke="#405675" StrokeLineJoin="Round" StrokeThickness="1.6" Width="17" Height="17" Margin="0,0,6,0"/>
        <TextBlock x:Name="OnceLabel" Text="立即检查"/>
@@ -170,7 +171,12 @@
           <TextBlock x:Name="Location" Foreground="#E6F2FF" FontWeight="SemiBold"/>
           <TextBlock x:Name="Region" Foreground="#D1E4FF" FontFamily="Segoe UI" FontSize="14" Margin="12,0,0,0"/>
          </StackPanel>
-         <TextBlock x:Name="Headline" Text="等待首次报告" FontWeight="Bold" FontSize="29" Foreground="White" Margin="0,10,0,0"/>
+         <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+          <TextBlock x:Name="Headline" Text="等待首次报告" FontWeight="Bold" FontSize="29" Foreground="White"/>
+          <Border x:Name="SampleMark" CornerRadius="6" Background="#FFECC2" Padding="10,4" Margin="12,2,0,0" VerticalAlignment="Center" Visibility="Collapsed">
+           <TextBlock Text="模拟库存" Foreground="#6D4000" FontSize="13" FontWeight="SemiBold"/>
+          </Border>
+         </StackPanel>
          <TextBlock x:Name="HeadlineNote" FontSize="13" Foreground="#E2EDFF" Margin="0,6,0,0" MaxWidth="455" HorizontalAlignment="Left" TextTrimming="CharacterEllipsis"/>
          <StackPanel Orientation="Horizontal" Margin="0,22,0,0">
           <StackPanel Width="117">
@@ -260,7 +266,7 @@
       <Border Style="{StaticResource Card}" Margin="0,15,0,0">
        <StackPanel>
         <DockPanel>
-         <Button DockPanel.Dock="Right" x:Name="AutoSettings" Content="连接设置" Style="{StaticResource Link}"/>
+         <Button DockPanel.Dock="Right" x:Name="AutoSettings" Content="大阪条件初查  →" Style="{StaticResource Link}"/>
          <TextBlock Text="创建前检查" Style="{StaticResource Head}"/>
         </DockPanel>
         <Border x:Name="AutoNoteBg" Background="#EEF4FF" CornerRadius="9" Margin="0,10,0,13" Padding="14,10">
@@ -314,15 +320,58 @@
         </StackPanel>
 
         <StackPanel x:Name="CloudForm" Visibility="Collapsed">
-         <TextBlock Text="使用 OCI SDK 直接查询" Style="{StaticResource Head}"/>
-         <TextBlock Text="仅在你确认后联网。使用本机 ~/.oci/config 中的 API 密钥配置。请勿在下方填写密钥、密码或令牌。" TextWrapping="Wrap" Foreground="#516682" LineHeight="24" Margin="0,8,0,14"/>
-         <TextBlock Text="可信 Python 3.12（已安装项目锁定的 OCI 依赖）" Margin="0,0,0,7"/>
-         <DockPanel><Button x:Name="PickPython" DockPanel.Dock="Right" Content="选择解释器…" Margin="10,0,0,0"/>
-          <TextBox x:Name="PyInput" AutomationProperties.Name="Python 解释器路径"/></DockPanel>
-         <UniformGrid Columns="2" Margin="-6,14,-6,0">
-          <StackPanel Margin="6,0"><TextBlock Text="配置名称" Margin="0,0,0,6"/><TextBox x:Name="Profile" MaxLength="64" AutomationProperties.Name="配置名称"/></StackPanel>
-          <StackPanel Margin="6,0"><TextBlock Text="区域 · 与配置保持一致" Margin="0,0,0,6"/><TextBox x:Name="RegionInput" MaxLength="40" AutomationProperties.Name="区域"/></StackPanel>
-         </UniformGrid>
+         <DockPanel>
+          <TextBlock DockPanel.Dock="Right" Text="01     连接账户" Foreground="#245CC3" FontSize="13" FontWeight="SemiBold"/>
+          <TextBlock Text="使用 OCI SDK 直接查询" Style="{StaticResource Head}"/>
+         </DockPanel>
+         <TextBlock Text="运行 setup-sdk.cmd 并准备 ~/.oci/config。连接需单独确认，请勿粘贴密钥或令牌。" TextWrapping="Wrap" Foreground="#516682" LineHeight="23" Margin="0,6,0,14"/>
+         <StackPanel x:Name="AccountFields">
+          <TextBlock Text="可信 Python 3.12 x64  ·  选择已安装依赖的 python.exe" Margin="0,0,0,7"/>
+          <DockPanel>
+           <Button x:Name="PickPython" DockPanel.Dock="Right" Content="浏览…" Margin="8,0,0,0"/>
+           <Button x:Name="FindPython" DockPanel.Dock="Right" Content="查找专用环境" Margin="8,0,0,0"/>
+           <TextBox x:Name="PyInput" AutomationProperties.Name="Python 解释器路径"/></DockPanel>
+          <UniformGrid Columns="2" Margin="-6,12,-6,0">
+           <StackPanel Margin="6,0"><TextBlock Text="配置名称" Margin="0,0,0,6"/><TextBox x:Name="Profile" MaxLength="64" AutomationProperties.Name="配置名称"/></StackPanel>
+           <StackPanel Margin="6,0"><TextBlock Text="区域 · 与配置保持一致" Margin="0,0,0,6"/><TextBox x:Name="RegionInput" MaxLength="40" AutomationProperties.Name="区域"/></StackPanel>
+          </UniformGrid>
+         </StackPanel>
+         <Border x:Name="DiscoveryCard" CornerRadius="10" Background="#F1F6FF" BorderThickness="1" BorderBrush="#D9E8FF" Padding="15,12" Margin="0,16,0,3">
+          <StackPanel>
+           <DockPanel LastChildFill="True">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+             <Button x:Name="ReadDomains" Style="{StaticResource Blue}" Content="读取可用域" Padding="13,6"/>
+             <Button x:Name="OsakaCheck" Content="大阪条件初查" Margin="8,0,0,0" Padding="13,6"/>
+             <Button x:Name="StopRead" Content="取消检查" Visibility="Collapsed"/>
+            </StackPanel>
+            <StackPanel VerticalAlignment="Center">
+             <TextBlock x:Name="DiscoveryTitle" FontSize="15" FontWeight="SemiBold" Foreground="#193D74" Text="连接助手"/>
+             <TextBlock x:Name="DiscoveryMeta" FontSize="12" Foreground="#4B6A92" Text="按需读取  ·  不创建资源" Margin="0,3,0,0"/>
+            </StackPanel>
+           </DockPanel>
+           <TextBlock x:Name="DiscoveryText" Foreground="#33547D" TextWrapping="Wrap" LineHeight="21" Margin="0,8,0,0" FontSize="13" AutomationProperties.LiveSetting="Polite"/>
+           <DockPanel x:Name="DomainPick" Margin="0,11,0,2" Visibility="Collapsed">
+            <Button x:Name="UseDomain" DockPanel.Dock="Right" Content="填入可用域" Margin="8,0,0,0" Padding="13,6"/>
+            <ComboBox x:Name="FoundDomains" AutomationProperties.Name="选择本次查询的可用域"/>
+           </DockPanel>
+           <Grid x:Name="EvidenceGrid" Margin="0,10,0,0" Visibility="Collapsed">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="82"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+            <TextBlock Text="主区域" Style="{StaticResource Muted}" Margin="0,4"/>
+            <TextBlock Text="订阅" Grid.Row="1" Style="{StaticResource Muted}" Margin="0,4"/>
+            <TextBlock Text="A1 配额" Grid.Row="2" Style="{StaticResource Muted}" Margin="0,4"/>
+            <TextBlock Text="费用" Grid.Row="3" Style="{StaticResource Muted}" Margin="0,4"/>
+            <TextBlock x:Name="HomeEvidence" Grid.Column="1" TextWrapping="Wrap" FontSize="13" Margin="0,3"/>
+            <TextBlock x:Name="PlanEvidence" Grid.Row="1" Grid.Column="1" TextWrapping="Wrap" FontSize="13" Margin="0,3"/>
+            <TextBlock x:Name="LimitsEvidence" Grid.Row="2" Grid.Column="1" TextWrapping="Wrap" FontSize="13" Margin="0,3"/>
+            <TextBlock Text="未核价。库存、账户用量和实际费用需另外确认。" Grid.Row="3" Grid.Column="1" TextWrapping="Wrap" FontSize="13" Margin="0,3" Foreground="#97500D"/>
+           </Grid>
+          </StackPanel>
+         </Border>
+         <DockPanel Margin="0,17,0,0">
+          <TextBlock DockPanel.Dock="Right" Text="02     监控范围" Foreground="#245CC3" FontSize="13" FontWeight="SemiBold"/>
+          <TextBlock Text="选择可用域和两档规格" FontSize="16" FontWeight="SemiBold"/>
+         </DockPanel>
          <UniformGrid Columns="2" Margin="-6,14,-6,0">
           <StackPanel Margin="6,0"><TextBlock Text="完整可用域 · 含租户前缀" Margin="0,0,0,6"/><TextBox x:Name="Domain" MaxLength="84" AutomationProperties.Name="完整可用域" ToolTip="例如 EXAMPLE:AP-OSAKA-1-AD-1。请复制自己的完整名称。"/></StackPanel>
           <StackPanel Margin="6,0"><TextBlock Text="故障域" Margin="0,0,0,6"/><ComboBox x:Name="Fault" AutomationProperties.Name="故障域">

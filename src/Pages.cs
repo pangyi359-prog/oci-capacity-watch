@@ -91,11 +91,11 @@ namespace CapacityWatch {
             if(page==4) {
                 Info(holder,"01   选择来源","离线演示只使用合成数据。切换到「连接设置」可选择本地文件或使用个人的 OCI 配置。保存不会自动查询云端。普通启动需要手动点击「开始监控」，关闭窗口即停止。");
                 Info(holder,"02   查看已有报告","本地模式只读用户选定的 UTF-8 JSON 文件，每 10 秒复读。FORMAL 固定代表 A1 1 OCPU / 6 GB，TEMP 固定代表 A1 1 OCPU / 2 GB。只使用确认符合该约定的报告。具体格式参见 docs/REPORT.md。");
-                Info(holder,"03   直连 Oracle Cloud","请准备可信 Python 3.12 x64、项目锁定的 OCI SDK 和本机 ~/.oci/config 中的 API 密钥配置。输入完整可用域，例如 EXAMPLE:AP-OSAKA-1-AD-1。个人控制台前缀必须匹配。普通直连仅请求容量报告。详见 docs/CONNECT.md。");
+                Info(holder,"03   直连 Oracle Cloud","首次使用可运行 setup-sdk.cmd 准备独立环境。准备好本机 API 配置后，选择「连接设置 → OCI 直连 → 查找专用环境」。可手动填写完整可用域，或确认后读取列表。大阪条件初查另读订阅和配额，不能代替核价。详见 docs/CONNECT.md。");
                 Info(holder,"04   读懂库存和提醒","报告表示一个时间点的容量，不保证免费或预留。首选明确无货时才提示可用备选。选择改变后提醒一次，报告重复、旧数据、暂时失败和短暂断网不会重新触发。同一来源最多保留 180 条记录，所有时间按系统本地时区显示。");
                 Info(holder,"05   记录与故障处理","监控数据存于 %LOCALAPPDATA%\\OCI Capacity Watch\\v2。记录异常时暂停该来源，先备份并核对。一次提交记录单独保存在同级 once 目录。切勿删除、回滚或覆盖该目录。");
                 Info(holder,"06   可选自动创建","默认关闭。仅支持大阪 A1、签名核价单与独立的会话授权。预检只查资料，启用后有货可提交一次真实创建。若已有请求或结果不明，先到控制台核对，不要移除 once 记录。详见 docs/AUTO.md。");
-                Info(holder,"关于此应用","OCI Capacity Watch  ·  v0.2.0    非 Oracle 官方产品。没有费用担保或后台服务。开源许可证见分发包根目录 LICENSE。");
+                Info(holder,"关于此应用","OCI Capacity Watch  ·  v0.3.0    非 Oracle 官方产品。没有费用担保或后台服务。开源许可证见分发包根目录 LICENSE。");
                 return;
             }
             bool alerts=page==2;
@@ -170,6 +170,8 @@ namespace CapacityWatch {
             Ui<CheckBox>("AlertBox").Unchecked+=delegate {Ui<CheckBox>("SoundBox").IsEnabled=false;};
         }
         public void SelectMode(int index){
+            if(discoveryStop!=null)return;
+            ClearDiscovery();
             editMode=index;
             for(int i=0;i<3;i++){
                 modeButtons[i].Background=B(i==index?"#E9F1FF":"#FFFFFF");
@@ -178,6 +180,7 @@ namespace CapacityWatch {
                 Ui<StackPanel>(new[]{"DemoForm","LocalForm","CloudForm"}[i]).Visibility=i==index?Visibility.Visible:Visibility.Collapsed;
             }
             Set("SetError","");
+            RefreshDiscovery();
         }
         void FillForm() {
             Settings o=Run.Options;

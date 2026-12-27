@@ -4,19 +4,21 @@
 
 ## 1. 准备独立的 Python 环境
 
-在 Windows x64 安装可信的 CPython 3.12 x64。以下 PowerShell 命令在解压目录或仓库根目录运行。会从 PyPI 下载锁定的二进制依赖，并在当前用户的应用数据目录建立新的虚拟环境。不要使用现有生产程序的 Python 环境。
+在 Windows x64 安装可信的 CPython 3.12 x64。请在自己有写入权限的普通本机目录完整解压，通过可信渠道核对安装包散列。不要修改现有业务程序的环境。
+
+1. 双击所在目录的 `setup-sdk.cmd`。如果标准安装路径未找到解释器，在本目录的 PowerShell 中用可信解释器运行 `py -3.12 -I -B -X utf8 .\setup_sdk.py`。
+2. 检查解释器和新目录。**主动输入 INSTALL** 才会开始。直接回车取消。默认需要联网访问 PyPI，将 25 个锁定的二进制依赖装入 `%LOCALAPPDATA%\OCI Capacity Watch\sdk-0.3.0`。不获取 OCI 密钥。文件较多，请等到依赖检查结束。
+3. 成功后进入「连接设置 → OCI 直连 → 查找专用环境」。也可手工选择安装了同一组依赖的可信 python.exe。程序只查找当前版本的标准位置，不会扫描整台电脑或主动安装依赖。
 
 ```powershell
-$envDir = Join-Path $env:LOCALAPPDATA 'OCI Capacity Watch\sdk-0.2.0'
-if (Test-Path -LiteralPath $envDir) { throw '请选择一个新的虚拟环境目录' }
-py -3.12 -m venv $envDir
-$python = Join-Path $envDir 'Scripts\python.exe'
-& $python -m pip install --only-binary=:all: --require-hashes -r .\bridge\requirements-win-py312.lock
-& $python -I -B -c "import oci; print(oci.__version__)"
-$python
+# 仅检查标准目录的安装标记和版本，不联网或执行其中的解释器
+py -3.12 -I -B -X utf8 .\setup_sdk.py --check
+
+# 可选的离线安装。目录内须正好有 25 个与锁文件一致的 wheel
+py -3.12 -I -B -X utf8 .\setup_sdk.py --wheelhouse "C:\Offline\OCW-Wheels"
 ```
 
-预期 SDK 版本为 2.195.1。锁文件只覆盖此 Windows/Python 组合。安装失败时不要取消哈希检查。离线演示和本地文件模式不依赖上述安装。
+安装程序验证锁文件 SHA-256，pip 启用哈希校验且只接受二进制包。需要 OCI SDK 2.195.1。版本检查不能判断解释器是否可信。已有目录不会被覆盖。安装中断后请先检查磁盘空间、依赖来源和组织策略。保留原目录并另选可信环境，或手动将**仅本次新建的未完成 SDK 目录**移到空闲位置后再试。不要移动 v2、once 或上游程序。不要禁用保护措施。详见 [pip 安全安装说明](https://pip.pypa.io/en/stable/topics/secure-installs/)。
 
 ## 2. 明确授权范围
 
@@ -27,7 +29,25 @@ $python
 
 可选的[一次性自动创建](AUTO.md)有独立的预检、权限要求和授权确认。普通监控不需要此功能的写权限，建议为普通监控保留独立的最小权限配置。已在其他程序使用的配置不能自动授权本工具。
 
-## 3. 设置与启动
+## 3. 可选的连接助手
+
+选择直连后有两个主动操作。每次显示解释器、配置和区域，确认前不会启动 SDK。两个操作只发 GET，不创建资源、不查库存、不读用量。可用域名称包含租户相关信息，分享截图前请遮挡。权限由租户管理员决定，不要为了获取附加结果扩大监控账户权限。
+
+| 操作 | 读取内容 | 后续动作 |
+|---|---|---|
+| 读取可用域 | 当前商用区域 ListAvailabilityDomains | 选择 → 填入可用域 → 保存。也可直接手填 |
+| 大阪条件初查 | 上述操作，以及 GetTenancy、ListRegionSubscriptions、ListSubscriptions、ListAssignedSubscriptions、两次 GetResourceAvailability | 仅读取大阪 A1 条件。无法确认主区域时停在该步骤。订阅读取被拒可独立展示配额，限流与分页错误时停止后续查询 |
+
+同一份结果仅可在当前编辑页使用 5 分钟。更改解释器、配置、区域或数据源会撤下结果。切换账号后请再次核对完整可用域。人工作出的选择只有主动保存才会写入偏好，额外的订阅和配额结果不写入历史。有效期间也可能发生外部变更。
+
+- **主区域**要求同一租户、主区域与区域订阅记录一致，大阪条件另要求唯一可用域。
+- **订阅**核对归属、分配、标识、期限与计费标记。接口支持分页时读到末页，无法读取后页会显示未确认。初查通过只表示当前字段符合初步要求，完整预检另检查授权截止时间。
+- **A1 配额**是本租户的可用上限。即使高于两档需求，也无法据此判断宿主机库存、免费权益或其他资源费用。
+- **失败**不会替你改权限或切换配置。手动取消或超时会停止本次助手进程，先前已发出的只读请求无法撤回。助手无定时重试，限流后请等待。单次检查约 90 秒上限。
+
+相关接口见 Oracle 的 [身份服务](https://docs.oracle.com/en-us/iaas/tools/python/latest/api/identity/client/oci.identity.IdentityClient.html)、[订阅服务](https://docs.oracle.com/en-us/iaas/tools/python/latest/api/tenant_manager_control_plane/client/oci.tenant_manager_control_plane.SubscriptionClient.html)和[资源限额](https://docs.oracle.com/en-us/iaas/tools/python/latest/api/limits/client/oci.limits.LimitsClient.html)。
+
+## 4. 设置与启动
 
 1. 在「连接设置 → OCI 直连」选择上述虚拟环境的 **python.exe**。仅执行自己可信的解释器，选择其他程序可能执行不受信任的本地代码。
 2. 填写 profile、与配置一致的区域、从控制台复制的完整可用域名称。包含冒号前的专属前缀。可以不指定故障域，或选一个明确的故障域。不指定不代表分别检查了每个域。
@@ -35,7 +55,7 @@ $python
 4. 点击「保存并返回概览」后，选择「立即检查」或「开始监控」，核对确认框中的路径、profile 和区域后决定是否联网。更改设置或重新启动必须重新确认。开机不会自启。
 5. 成功后可在「巡检记录」查看。间隔为请求完成后再等待 60–3600 秒，默认 300 秒。仅监控窗口开启且明确开始时持续检查。直连在请求前记录等待期限。暂停及重开不会消除已记录的等待期限。
 
-## 4. 失败处理
+## 5. 监控失败处理
 
 每次查询由单独子进程执行，SDK 禁用隐式重试，配置连接 5 秒、读 15 秒。主程序在子进程启动后为本次交互设置约 40 秒上限。受系统调度、启动和清理耗时影响，这不是实时保证。取消时仅停止当前窗口启动的查询，不触碰外部调度器。
 

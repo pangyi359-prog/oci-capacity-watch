@@ -13,7 +13,7 @@ namespace CapacityWatch {
         CancellationTokenSource actionStop;
         bool submitting,terminal;
         string autoMessage;
-        bool BusyAction {get {return actionStop!=null;}}
+        bool BusyAction {get {return actionStop!=null || discoveryStop!=null;}}
         string Ticket {get{return Input("PermitInput");}}
         string Pin {get{return Input("PinInput").ToLowerInvariant();}}
         bool Consent {get{return Ui<CheckBox>("OneConsent").IsChecked==true;}}
@@ -44,7 +44,10 @@ namespace CapacityWatch {
         }
         void SetupAuto() {
             if(Locked){terminal=true;autoMessage=Why("held");}
-            Ui<Button>("AutoSettings").Click+=delegate {Page(3);};
+            Ui<Button>("AutoSettings").Click+=delegate {
+                Page(3);
+                if(page==3){ SelectMode(2);Ui<Border>("DiscoveryCard").BringIntoView(); }
+            };
             Ui<Button>("PickPermit").Click+=delegate {
                 var picker=new OpenFileDialog{Filter="OCI Capacity Watch|*.ocw",CheckFileExists=true,Multiselect=false};
                 if(picker.ShowDialog(Window)==true)Ui<TextBox>("PermitInput").Text=picker.FileName;

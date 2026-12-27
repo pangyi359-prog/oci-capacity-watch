@@ -57,7 +57,11 @@ namespace CapacityWatch {
                     if(i==3)ui.SelectMode(2);
                     Snapshot(w,Path.Combine(p,"page-"+i+".png"));
                 }
-                w.Width=956;w.Height=680;ui.Page(0);
+                ExampleAccount(ui);
+                Snapshot(w,Path.Combine(p,"guide.png"));
+                w.Width=956;w.Height=680;
+                Snapshot(w,Path.Combine(p,"small-guide.png"));
+                ui.Page(0);
                 Snapshot(w,Path.Combine(p,"small.png"));
                 ui.Page(5);Snapshot(w,Path.Combine(p,"small-action.png"));
                 ui.Ui<Button>("TryOrder").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));Pump();
@@ -89,6 +93,9 @@ namespace CapacityWatch {
                     int added=AutoChecks();
                     if(added!=53)throw new Exception("Missing creation checks.");
                     Console.WriteLine("AUTO_CHECKS "+added);
+                    int guide=GuideChecks();
+                    if(guide!=70)throw new Exception("Incomplete guide checks: "+guide);
+                    Console.WriteLine("GUIDE_CHECKS "+guide);
                 }
                 Console.WriteLine(args.Length==0 ? "OK count="+passed.Count+" skipped=0":"OK "+args[0]+" completed");return 0;
             }catch(Exception e){

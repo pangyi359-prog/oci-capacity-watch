@@ -1,8 +1,10 @@
 # OCI Capacity Watch
 
+[English](README.en.md) · [三分钟上手](docs/QUICKSTART.md) · [版本说明](docs/RELEASE.md)
+
 Windows 桌面容量监控器。把两档 OCI Flex 规格放在一起看，有可选库存时发出本机提醒，清楚区分缺货、限流和数据过期。
 
-**Windows x64 · .NET Framework 4.8 · 中文界面 · MIT · v0.2.0**
+**Windows x64 · .NET Framework 4.8 · 中文界面 · MIT · v0.3.0**
 
 *Monitor two OCI Flex shapes, distinguish unavailable capacity from failed checks, and get a local alert. Optional one-shot provisioning for Osaka A1 is off by default. No background service. This independent project has no affiliation with Oracle.*
 
@@ -33,6 +35,16 @@ Windows 桌面容量监控器。把两档 OCI Flex 规格放在一起看，有�
 
 该路径只是示例，请选可信的本机文件。不要将真实报告加入仓库。[合成示例](examples/status.example.json) 故意采用历史时间，打开时应显示过期。
 
+## 第一次连接
+
+只看本机已有的容量报告可跳过这一步。直连用户可手动运行随包的 `setup-sdk.cmd`，在专用目录安装锁定版本。然后选择「查找专用环境」。如果不确定所选解释器、配置或权限来源，请先停下。
+
+![合成示例，演示连接设置和账户检查](docs/guide.png)
+
+- **读取可用域** 只获取指定区域的列表。选择后需点「填入可用域」并保存。也可直接手填。
+- **大阪条件初查** 另读主区域、订阅和 A1 区域配额。配额足够时也可能缺货、订阅证据不足或需要付费。结果展示 5 分钟，切换配置即清空。
+- 两项均需单独确认。不会启动轮询、核价、请求实例或代替后续授权。具体接口、故障说明及手工方法见[连接指南](docs/CONNECT.md)。
+
 ## 可选功能 · 有货后尝试创建一台大阪 A1
 
 ![自动创建页默认关闭，离线演练不会发送请求](docs/automatic.png)
@@ -43,7 +55,7 @@ Windows 桌面容量监控器。把两档 OCI Flex 规格放在一起看，有�
 2. 自动创建使用新报告复查。库存变化先等待，不用缓存结果抢先下单。提交一次后停止，丢失回执也不会重发。
 3. 暂停或关窗撤销本次授权，已经提交的请求无法撤回。应用不提供开机自启或自动续权。
 
-**这项功能可以产生真实资源。** 它只接受严格限定的账户信息和核价证据。计量可能滞后，签名证明复核来源，不能确保未来账单。未实际验证真实租户与计费。任何费用不确定时请只使用监控。详细步骤、限制与结果核对见[一次性自动创建指南](docs/AUTO.md)。
+**这项功能可以产生真实资源。** 它只接受严格限定的账户信息和核价证据。计量可能滞后，签名证明复核来源，不能确保未来账单。实际订阅字段可能不符合准入要求，真实创建与账单未验证。任何费用不确定时请只使用监控。详细步骤、限制与结果核对见[一次性自动创建指南](docs/AUTO.md)。
 
 ## 库存判定
 
@@ -65,7 +77,7 @@ Windows 桌面容量监控器。把两档 OCI Flex 规格放在一起看，有�
 带 Python 适配器的扩展测试使用 [直连说明](docs/CONNECT.md) 中创建的独立环境。模拟 SDK 调用，不需要账户。
 
 ```powershell
-$python = Join-Path $env:LOCALAPPDATA 'OCI Capacity Watch\sdk-0.2.0\Scripts\python.exe'
+$python = Join-Path $env:LOCALAPPDATA 'OCI Capacity Watch\sdk-0.3.0\Scripts\python.exe'
 .\test.cmd $python --sdk
 ```
 
@@ -73,7 +85,7 @@ $python = Join-Path $env:LOCALAPPDATA 'OCI Capacity Watch\sdk-0.2.0\Scripts\pyth
 
 ## 数据与卸载
 
-当前用户的 `%LOCALAPPDATA%\OCI Capacity Watch\v2` 保存本机偏好和监控摘要，与 v0.1 的 v1 目录分开。提交记录另存于 `%LOCALAPPDATA%\OCI Capacity Watch\once`。只要记录存在，自动创建就会锁定。不要删除、回滚或覆盖这些记录来重试。
+当前用户的 `%LOCALAPPDATA%\OCI Capacity Watch\v2` 继续保存 v0.2 与 v0.3 的本机偏好和监控摘要，共用单窗口锁。v0.1 使用独立的 v1 目录。提交记录另存于 `%LOCALAPPDATA%\OCI Capacity Watch\once`。只要记录存在，自动创建就会锁定。不要删除、回滚或覆盖这些记录来重试。
 
 没有开机自启、计划任务或遥测。卸载时关闭窗口，移除独立的解压目录和自己创建的快捷方式。卸载不会回收云资源，也不会撤回已发送的请求。请妥善保存复核材料和提交记录，不要删除其他程序、OCI 账户配置或密钥。
 

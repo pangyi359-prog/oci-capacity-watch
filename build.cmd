@@ -11,10 +11,10 @@ if not exist build mkdir build
 if not exist build\bridge mkdir build\bridge
 "%CSC%" /nologo /warnaserror+ /codepage:65001 /out:build\IconBuilder.exe /r:System.Drawing.dll tools\Icon.cs || exit /b 1
 build\IconBuilder.exe build\app.ico || exit /b 1
-for %%F in (probe.py grant.py readiness.py one_shot.py review.py requirements-win-py312.lock) do (
+for %%F in (probe.py diagnose.py grant.py readiness.py one_shot.py review.py requirements-win-py312.lock) do (
     copy /y /b bridge\%%F build\bridge\%%F >nul || exit /b 1
 )
-set "OPTS=/nologo /platform:x64 /optimize+ /warnaserror+ /codepage:65001 /utf8output /lib:%FRAME%\WPF /r:WindowsBase.dll,PresentationFramework.dll,PresentationCore.dll,System.Xaml.dll,System.Drawing.dll,System.Windows.Forms.dll,System.Web.Extensions.dll /resource:src\Shell.xaml,shell.xaml /resource:bridge\probe.py,probe.py /resource:bridge\grant.py,grant.py /resource:bridge\readiness.py,readiness.py /resource:bridge\one_shot.py,one_shot.py /win32icon:build\app.ico /win32manifest:app.manifest"
+set "OPTS=/nologo /platform:x64 /optimize+ /warnaserror+ /codepage:65001 /utf8output /lib:%FRAME%\WPF /r:WindowsBase.dll,PresentationFramework.dll,PresentationCore.dll,System.Xaml.dll,System.Drawing.dll,System.Windows.Forms.dll,System.Web.Extensions.dll /resource:src\Shell.xaml,shell.xaml /resource:bridge\requirements-win-py312.lock,dependencies /resource:bridge\probe.py,probe.py /resource:bridge\diagnose.py,diagnose.py /resource:bridge\grant.py,grant.py /resource:bridge\readiness.py,readiness.py /resource:bridge\one_shot.py,one_shot.py /win32icon:build\app.ico /win32manifest:app.manifest"
 "%CSC%" %OPTS% /target:winexe /out:build\CapacityWatch.exe /main:CapacityWatch.Program src\*.cs || exit /b 1
 echo Built build\CapacityWatch.exe
 if /i "%~1"=="tests" (
