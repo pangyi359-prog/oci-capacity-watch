@@ -17,13 +17,48 @@ namespace CapacityWatch {
     internal sealed class RunRow {
         public long Time, Ticks, ReportTicks;
         public int Interval, Attempts;
-        public string Scope, Domain, Region, Key, Mode, Problem, Fingerprint, RowsDigest;
+        public string Scope, Domain, Region, Key, Mode, Problem, Fingerprint, Evidence;
         public bool? Authorized;
         public Sample Observation;
         public bool QuoteMissing, PriorUnresolved;
         public bool Good {get{return Problem==null;}}
         public string Outcome {get{return Good?(Observation.Negative()?"两档缺货":Observation.Winner()==1?"首选可用":"备选可用"):Problem;}}
 
+        // The upstream report is immutable. A later poll can deem it stale or fail a separate
+        // identity lookup. Neither of those observation-local facts changes the report bytes.
+        static void Atom(StringBuilder b,string value) {
+            b.Append(value.Length.ToString(Util.Inv)).Append(':').Append(value);
+        }
+        static void Canonical(StringBuilder b,object value) {
+            if(value==null){b.Append('n');return;}
+            var map=value as Fields;
+            if(map!=null) {
+                b.Append('{');
+                foreach(string key in map.Keys.OrderBy(k=>k,StringComparer.Ordinal)) {
+                    Atom(b,key);Canonical(b,map[key]);
+                }
+                b.Append('}');return;
+            }
+            var list=value as System.Collections.IList;
+            if(list!=null) {
+                b.Append('[');
+                foreach(var item in list)Canonical(b,item);
+                b.Append(']');return;
+            }
+            // The scalar type matters: a quoted count is not a service integer.
+            b.Append('v');Atom(b,value.GetType().Name);
+            string text=value is double?((double)value).ToString("R",Util.Inv):
+                value is DateTime?((DateTime)value).ToString("o",Util.Inv):Convert.ToString(value,Util.Inv);
+            Atom(b,text);
+        }
+        static string Signature(Fields cap,DateTimeOffset generated) {
+            var b=new StringBuilder();
+            Canonical(b,Reports.Get(cap,"request_id"));
+            if(generated==DateTimeOffset.MinValue)Canonical(b,Reports.Get(cap,"generated_at"));
+            else Canonical(b,generated.UtcTicks);
+            Canonical(b,Reports.Get(cap,"rows"));
+            return Util.Digest(b.ToString());
+        }
         static DateTimeOffset Timestamp(string value) {
             DateTimeOffset time;
             if(!Regex.IsMatch(value??"",@"\A[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]{1,7})?(?:Z|[+-][0-9]{2}:[0-9]{2})\z")
@@ -79,7 +114,7 @@ namespace CapacityWatch {
             var row=new RunRow {
                 Scope=Util.Digest(region+"|"+tenant),Time=ts.ToUnixTimeSeconds(),Ticks=ts.UtcTicks,
                 Domain=ad==null?null:Util.Digest(ad),Region=region,
-                RowsDigest=Util.Digest(Util.Json().Serialize(Reports.Obj(cap,"rows"))),
+                Evidence=Signature(cap,when),
                 ReportTicks=when.UtcTicks,Interval=interval,Attempts=order,Authorized=authorization,Mode=mode,
                 Key=hasId?Util.Digest(rid.Split('/')[0].ToLowerInvariant()):"",
                 QuoteMissing=MissingQuote(Reports.Obj(round,"estimates"),"FORMAL") || MissingQuote(Reports.Obj(round,"estimates"),"TEMP"),
@@ -92,7 +127,7 @@ namespace CapacityWatch {
             else if(s.Problem!=Issue.None || (!s.Negative() && s.Winner()==0))row.Problem=ErrorText(round,s.Problem);
             else if(!hasId)row.Problem="标识未确认";
             else if(reported>row.Time+3600)row.Problem="报告延迟异常";
-            row.Fingerprint=Util.Digest(String.Join("|",row.Scope,row.Domain,row.RowsDigest,row.Ticks,row.ReportTicks,interval,order,mode,authorization,
+            row.Fingerprint=Util.Digest(String.Join("|",row.Scope,row.Domain,row.Evidence,row.Ticks,row.ReportTicks,interval,order,mode,authorization,
                 row.Key,s.Id,s.Problem,s.A.Status,s.A.Count,s.B.Status,s.B.Count,row.Problem,row.QuoteMissing,row.PriorUnresolved));
             return row;
         }
@@ -219,10 +254,7 @@ namespace CapacityWatch {
                     RunRow prior;
                     if(seen.TryGetValue(row.Key,out prior)) {
                         h.Duplicates++;
-                        if(prior.RowsDigest!=row.RowsDigest || prior.ReportTicks!=row.ReportTicks || prior.Observation.Id!=row.Observation.Id ||
-                           prior.Observation.Problem!=row.Observation.Problem ||
-                           prior.Observation.A.Status!=row.Observation.A.Status || prior.Observation.A.Count!=row.Observation.A.Count ||
-                           prior.Observation.B.Status!=row.Observation.B.Status || prior.Observation.B.Count!=row.Observation.B.Count) {
+                        if(prior.Evidence!=row.Evidence) {
                             prior.Problem=row.Problem="同一标识有冲突";
                         } else row.Problem="重复报告";
                     } else {

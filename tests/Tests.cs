@@ -113,6 +113,11 @@ namespace CapacityWatch {
             int run=RunChecks();
             if(run!=92)throw new Exception("Incomplete inspector checks: "+run);
             Console.WriteLine("INSPECTOR_CHECKS "+run);
+            int previous=passed.Count;
+            ReportIdentityChecks.Verify(Expect);
+            int identity=passed.Count-previous;
+            if(identity!=24)throw new Exception("Incomplete report identity checks: "+identity);
+            Console.WriteLine("REPORT_IDENTITY_CHECKS "+identity);
         }
         // Core and Gui are required members of this test executable.
     }
