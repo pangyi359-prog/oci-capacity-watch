@@ -67,6 +67,10 @@ namespace CapacityWatch {
             };
             Ui<Button>("VerifyPermit").Click+=async delegate {
                 if(page!=5 || testing || BusyAction || Run.Watching || Run.Pending || terminal || Locked || !CanConfigure)return;
+                if(!Portable.Matches(Run.Options.Python)) {
+                    CancelGrant(L.S("自动创建只使用完整便携包的内置环境，请在连接设置中选择它。","Select the built-in portable runtime before submitting a cost review."));
+                    RefreshOrder();return;
+                }
                 if(!Confirm())return;
                 if(MessageBox.Show(Window,L.T("将额外查询主区域、区间、订阅、用量、限额、实例、卷、网络、镜像和工作请求。将核对核价单，暂不创建资源。允许本次预检吗？"),
                     L.T("确认核价与资源查询"),MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
@@ -77,7 +81,8 @@ namespace CapacityWatch {
                 if(page!=5 || testing || !Consent || terminal || Locked || BusyAction || Run.Pending || Run.Watching ||
                     !approved || gate.Enabled || !CurrentReview())return;
                 var d=gate.Review;
-                string details=L.T("将按核价单在大阪根区间创建一台 A1。首选 1 核 6 GB，仅在首选明确缺货时用 1 核 2 GB。")+
+                string details=L.S("仅在下列主区域的根区间创建一台 A1。首选 1 核 6 GB，仅明确缺货时用 1 核 2 GB。",
+                    "Launch one A1 in the verified home region and root compartment. Prefer 1 OCPU / 6 GB, then 1 OCPU / 2 GB only after confirmed shortage.")+
                     "\n\n"+d.Summary()+L.T("\n50 GB 平衡引导卷，不修改网络规则。")+
                     L.T("\n有效计划 SHA-256（请与复核人逐项核对）\n")+d.Plan+
                     L.T("\n\n此操作可真实分配云资源。核价和额度检查无法代替 Oracle 最终账单。若有任何费用疑问请选择“否”。")+
@@ -135,7 +140,11 @@ namespace CapacityWatch {
             string info=busy?(submitting?L.T("正在复查云端清单与最新库存。提交后不自动重试。"):L.T("验证签名并读取账户、用量、资源与权限。本步骤不创建。")):
                 terminal?autoMessage:armed?L.T("本次授权已生效，符合条件时将尝试一次真实创建。\n")+gate.Review.Summary():
                 autoMessage??(reviewed?L.T("预检通过，尚未启用。\n")+gate.Review.Summary():
-                !direct?L.T("当前不可启用。请先在“连接设置”保存大阪 OCI 直连和两档 A1 配置。离线演示和本地报告只可查看。"):
+                !direct?(Run.Options.Mode==Modes.Cloud && !HomeRegions.EligibleRegion(Run.Options.Region)?
+                    L.S("当前区域仅可监控。春川及未核实区域不开放自动创建。","Monitoring only. No provisioning in Chuncheon or unverified regions."):
+                    L.S("尚未就绪。请保存主区域直连配置，选择 A1 1 核 6 GB 和 1 核 2 GB。演示、本地报告和看板均不创建。",
+                        "Save a direct home profile with A1 1 OCPU / 6 GB and 2 GB. Demo, local reports and the board cannot create instances.")):
+                !Portable.Matches(Run.Options.Python)?L.S("自选 Python 仅供监控。核价前请在连接设置中选择便携包内置环境。","Custom Python is monitor-only. Select the bundled runtime for cost review."):
                 Run.Watching?L.T("请先暂停监控，再选择复核人签发的核价单。"):L.T("选取核价单并核对独立复核指纹，然后进行云端预检。第一步不会创建实例。"));
             Set("AutoNote",info);
             Ui<Border>("AutoNoteBg").Background=B(terminal?"#FFF4E8":armed?"#E7FAF3":"#EEF4FF");
@@ -155,6 +164,7 @@ namespace CapacityWatch {
             if(ram!=0 && (!Consent || gate.Candidate(Run.Options,Ticket,Pin,sample,Run.Watching,Util.Now)!=ram))return;
             var selected=Run.Options.Clone();
             string path=Ticket,pin=Pin,hash=ram==0?"":gate.Review.Hash,trigger=ram==0?"":sample.Id;
+            string profileBinding=ram==0?"":gate.Review.ProfileBinding;
             long deadline=ram==0?0:gate.Review.Expires;
             submitting=ram!=0;
             actionStop=new CancellationTokenSource();
@@ -162,7 +172,7 @@ namespace CapacityWatch {
             Draw();
             Decision result;
             try {
-                result=await Task.Run(()=>OrderBridge.Invoke(selected,path,pin,hash,ram,trigger,deadline,cancelled))
+                result=await Task.Run(()=>OrderBridge.Invoke(selected,path,pin,hash,profileBinding,ram,trigger,deadline,cancelled))
                                  .ConfigureAwait(false);
             }catch{result=new Decision(ram==0?"unverified":"unknown");}
             await Window.Dispatcher.InvokeAsync(()=>FinishOrder(result,selected,path,pin,ram,cancelled));

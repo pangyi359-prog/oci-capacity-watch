@@ -73,7 +73,7 @@ namespace CapacityWatch {
             stage.Children.Add(new Viewbox{Child=sky,Height=173,HorizontalAlignment=HorizontalAlignment.Right,
                 VerticalAlignment=VerticalAlignment.Bottom,IsHitTestVisible=false});
             var copy=new StackPanel{Margin=new Thickness(24,21,16,18),MaxWidth=396,HorizontalAlignment=HorizontalAlignment.Left};
-            copy.Children.Add(Badge(L.S("0.5.0-beta.1  /  未签名","0.5.0-beta.1  /  UNSIGNED"),"#214FA7","#CBE3FF"));
+            copy.Children.Add(Badge(L.S("0.6.0-beta.1  /  未签名","0.6.0-beta.1  /  UNSIGNED"),"#214FA7","#CBE3FF"));
             var title=T(L.S("从哪里开始监控？","Where would you like to start?"),L.English?24:27,"#FFFFFF",true);
             title.Margin=new Thickness(0,11,0,6);copy.Children.Add(title);
             var note=T(L.S("随时切换数据来源。默认关闭自动创建。\n只有你明确确认后，应用才会连接 OCI。",

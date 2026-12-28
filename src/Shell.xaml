@@ -1,5 +1,5 @@
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
- Title="OCI Capacity Watch · 0.5.0-beta.1" Width="1200" Height="806" MinWidth="945" MinHeight="610" WindowStartupLocation="CenterScreen"
+ Title="OCI Capacity Watch · 0.6.0-beta.1" Width="1200" Height="806" MinWidth="945" MinHeight="610" WindowStartupLocation="CenterScreen"
  Background="#F3F6FB" FontFamily="Microsoft YaHei UI" FontSize="14" Foreground="#16283F"
  TextOptions.TextFormattingMode="Display" UseLayoutRounding="True">
  <Window.Resources>
@@ -249,7 +249,7 @@
          </Border>
          <StackPanel Orientation="Horizontal">
           <Path Data="M12 2 L21 5 L21 12 Q21 18 12 22 Q3 18 3 12 L3 5 Z M8 12 L11 15 L17 9" Stroke="#79DCCC" StrokeThickness="1.8" Stretch="Uniform" Width="24" Height="27" Margin="0,0,12,0"/>
-          <TextBlock Text="大阪 A1  ·  仅创建一台" FontWeight="Bold" Foreground="White" FontSize="20"/>
+          <TextBlock Text="主区域 A1  ·  仅创建一台" FontWeight="Bold" Foreground="White" FontSize="20"/>
          </StackPanel>
         </DockPanel>
         <TextBlock Text="启用仅对本次会话有效。关窗、暂停或修改连接都会解除授权。已经提交的请求无法撤回。" TextWrapping="Wrap" LineHeight="22" Foreground="#D2E0FF" Margin="0,8,0,13"/>
@@ -272,13 +272,13 @@
       <Border Style="{StaticResource Card}" Margin="0,15,0,0">
        <StackPanel>
         <DockPanel>
-         <Button DockPanel.Dock="Right" x:Name="AutoSettings" Content="大阪条件初查  →" Style="{StaticResource Link}"/>
+         <Button DockPanel.Dock="Right" x:Name="AutoSettings" Content="主区域初查  →" Style="{StaticResource Link}"/>
          <TextBlock Text="创建前检查" Style="{StaticResource Head}"/>
         </DockPanel>
         <Border x:Name="AutoNoteBg" Background="#EEF4FF" CornerRadius="9" Margin="0,10,0,13" Padding="14,10">
          <TextBlock x:Name="AutoNote" TextWrapping="Wrap" Foreground="#264C85" LineHeight="22"/>
         </Border>
-        <TextBlock Text="一次性核价单  ·  .ocw" FontSize="13" FontWeight="SemiBold"/>
+        <TextBlock Text="零费用核价单  ·  v2 .ocw" FontSize="13" FontWeight="SemiBold"/>
         <DockPanel Margin="0,6,0,11">
          <Button DockPanel.Dock="Right" x:Name="PickPermit" Content="选择文件" Margin="10,0,0,0"/>
          <TextBox x:Name="PermitInput" IsReadOnly="True" AutomationProperties.Name="核价单路径" VerticalContentAlignment="Center"/>
@@ -286,7 +286,7 @@
         <TextBlock Text="复核公钥指纹  ·  通过独立可信渠道核对的 64 位 SHA-256" FontSize="13" FontWeight="SemiBold"/>
         <TextBox x:Name="PinInput" MaxLength="64" Margin="0,6,0,11" AutomationProperties.Name="复核公钥 SHA-256" FontFamily="Consolas"/>
         <CheckBox x:Name="OneConsent" IsChecked="False" VerticalContentAlignment="Center" Margin="0,3,0,12">
-         <TextBlock FontSize="13" Text="我已核对账户与费用，确认只有本程序可创建，允许本次监控遇到合格库存时提交一次。"/>
+         <TextBlock FontSize="13" TextWrapping="Wrap" Text="我确认两档均免费，无需试用金。只有本程序可创建，允许本次监控提交一次。"/>
         </CheckBox>
         <WrapPanel>
          <Button x:Name="VerifyPermit" Content="1   核对凭据与云端" Margin="0,0,10,0"/>
@@ -350,7 +350,7 @@
            <DockPanel LastChildFill="True">
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
              <Button x:Name="ReadDomains" Style="{StaticResource Blue}" Content="读取可用域" Padding="13,6"/>
-             <Button x:Name="OsakaCheck" Content="大阪条件初查" Margin="8,0,0,0" Padding="13,6"/>
+             <Button x:Name="HomeCheck" Content="主区域初查" Margin="8,0,0,0" Padding="13,6"/>
              <Button x:Name="StopRead" Content="取消检查" Visibility="Collapsed"/>
             </StackPanel>
             <StackPanel VerticalAlignment="Center">

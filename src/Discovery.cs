@@ -13,12 +13,13 @@ using Fields=System.Collections.Generic.Dictionary<string,object>;
 namespace CapacityWatch {
     // A diagnostic result cannot represent a capacity sample or a signed review.
     internal sealed class Discovery {
-        public const string Osaka="ap-osaka-1";
         public const int Lifetime=300;
         static readonly string[] errors={"configuration","dependency","auth","scope","forbidden","timeout",
             "throttle","connection","incomplete","service","invalid"};
         static readonly string[] plans={"fields","term","classic","classic_term","mismatch","payment","unsupported","count"};
         public string Status,Home,Billing,Quota;
+        public string HomeRegion="";
+        public string[] Subscribed=new string[0];
         public int Cores=-1,Memory=-1;
         public string[] Domains=new string[0];
         public Discovery(string status){Status=status;}
@@ -29,11 +30,10 @@ namespace CapacityWatch {
                 return L.S("请使用内置环境，或选择可信的 Python 3.12 x64。","Choose the bundled runtime or a trusted Python 3.12 x64 interpreter.");
             if(!Regex.IsMatch(c.Profile??"",@"\A[a-zA-Z0-9_.-]{1,64}\z"))return L.T("请填写本机 OCI 配置名称。");
             if(!Util.Region(c.Region))return L.T("请填写配置所用的区域，例如 ap-osaka-1。");
-            if(extended && c.Region!=Osaka)return L.T("A1 条件初查仅支持大阪区域。其他区域可使用「读取可用域」。");
             return null;
         }
         static void Need(bool value){if(!value)throw new InvalidDataException();}
-        static string Kind(bool extended){return extended?"osaka":"domains";}
+        static string Kind(bool extended){return extended?"home":"domains";}
         public static string Query(Settings c,bool extended,string nonce) {
             return Util.Json().Serialize(new {version=1,kind=Kind(extended),nonce=nonce,region=c.Region,profile=c.Profile});
         }
@@ -42,31 +42,46 @@ namespace CapacityWatch {
                 Need(!String.IsNullOrEmpty(line) && line.Length<=4096 && Regex.IsMatch(nonce??"",@"\A[0-9a-f]{32}\z"));
                 var d=JsonInput.Parse<Fields>(line);
                 Need(Reports.Num(d,"version")==1 && Reports.Str(d,"nonce")==nonce && Reports.Str(d,"region")==c.Region &&
-                     Util.Region(c.Region) && (!extended || c.Region==Osaka) && Reports.Str(d,"kind")==Kind(extended));
+                     Util.Region(c.Region) && Reports.Str(d,"kind")==Kind(extended));
                 string status=Reports.Str(d,"status");
                 if(status!="read"){
                     Need(d.Count==5 && errors.Contains(status));
                     return new Discovery(status);
                 }
                 var list=Reports.Get(d,"domains") as IList;
-                Need(d.Count==11 && list!=null && list.Count>=1 && list.Count<=16);
+                Need(d.Count==(extended?13:11) && list!=null && list.Count>=1 && list.Count<=16);
                 var domains=list.Cast<string>().ToArray();
-                string pattern=@"\A[A-Za-z0-9]+:"+Regex.Escape(c.Region.ToUpperInvariant())+@"-AD-[1-9][0-9]?\z";
-                Need(domains.All(x=>x!=null && x.Length<=84 && Regex.IsMatch(x,pattern)) &&
+                Need(domains.All(x=>HomeRegions.Domain(c.Region,x,false)) &&
                      domains.Distinct(StringComparer.OrdinalIgnoreCase).Count()==list.Count);
                 string home=Reports.Str(d,"home"), billing=Reports.Str(d,"subscription"), quota=Reports.Str(d,"quota");
                 Need(Reports.Get(d,"cores") is int && Reports.Get(d,"memory") is int);
                 int n=Reports.Num(d,"cores"), m=Reports.Num(d,"memory");
+                string region="";string[] subscribed=new string[0];
                 if(!extended)Need(home=="skip");
-                else Need(home=="match" || home=="outside" || errors.Contains(home));
+                else {
+                    region=Reports.Str(d,"home_region");
+                    var names=Reports.Get(d,"subscribed") as IList;
+                    Need(names!=null && names.Count<=64);
+                    subscribed=names.Cast<string>().ToArray();
+                    if(errors.Contains(home))Need(region=="" && subscribed.Length==0);
+                    else {
+                        Need(Util.Region(region) && subscribed.All(Util.Region) &&
+                             subscribed.Distinct().Count()==subscribed.Length && subscribed.Contains(region) &&
+                             subscribed.Contains(c.Region));
+                        if(home=="outside")Need(region!=c.Region);
+                        else if(home=="monitor")Need(region==c.Region && !HomeRegions.EligibleRegion(region));
+                        else Need(home=="match" && region==c.Region && HomeRegions.Complete(region,domains));
+                    }
+                }
                 if(home!="match")Need(billing=="skip" && quota=="skip");
                 else {
-                    Need(domains.Length==1 && (plans.Contains(billing) || errors.Contains(billing)));
+                    Need(plans.Contains(billing) || errors.Contains(billing));
                     if(errors.Contains(billing) && billing!="forbidden")Need(quota=="skip");
                     else Need(quota=="measured" || quota=="used" || errors.Contains(quota));
                 }
                 Need((quota=="measured" || quota=="used")?(n>=0 && m>=0):(n==-1 && m==-1));
-                return new Discovery(status){Domains=domains,Home=home,Billing=billing,Quota=quota,Cores=n,Memory=m};
+                return new Discovery(status){Domains=domains,Home=home,HomeRegion=region,Subscribed=subscribed,
+                    Billing=billing,Quota=quota,Cores=n,Memory=m};
             }catch{return new Discovery("invalid");}
         }
         public static string Reason(string code) {
@@ -82,8 +97,9 @@ namespace CapacityWatch {
                 case "service":return L.T("服务暂时不可用。请稍后再试。");
                 case "cancelled":return L.T("本次读取已取消。");
                 case "skip":return L.T("未检查");
-                case "match":return L.T("大阪主区域，单一可用域");
-                case "outside":return L.T("不满足大阪主区域与单可用域条件");
+                case "match":return L.S("与当前配置一致，仍需独立核价","Matches this profile. Separate cost review required.");
+                case "outside":return L.S("当前区域仅可监控，请另选主区域配置","Monitoring only here. Select a profile in the home region.");
+                case "monitor":return L.S("该区域仅可监控，不支持免费自动创建","Monitoring only. Automatic free provisioning is unavailable here.");
                 case "fields":return L.T("订阅字段齐全，仍需核价");
                 case "term":return L.T("有效期未通过核验");
                 case "classic":return L.T("缺少经典订阅确认");
@@ -109,12 +125,12 @@ namespace CapacityWatch {
             string script=Path.Combine(dir,"bridge","diagnose.py");
             var leases=new List<FileStream>();
             try {
-                foreach(string name in new[]{"diagnose.py","probe.py","grant.py","readiness.py"}) {
+                foreach(string name in new[]{"diagnose.py","probe.py","grant.py","readiness.py","home_regions.tsv"}) {
                     string path=Path.Combine(dir,"bridge",name);
                     if(!Util.LocalPath(path))return new Discovery("dependency");
                     var fs=new FileStream(path,FileMode.Open,FileAccess.Read,FileShare.Read);
                     leases.Add(fs);
-                    byte[] target=Sources.Resource(name);
+                    byte[] target=Sources.Resource(name=="home_regions.tsv"?"home-regions":name);
                     if(fs.Length!=target.Length)return new Discovery("dependency");
                     using(var temp=new MemoryStream()){
                         fs.CopyTo(temp);

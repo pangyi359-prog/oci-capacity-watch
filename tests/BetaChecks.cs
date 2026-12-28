@@ -20,16 +20,16 @@ namespace CapacityWatch {
             File.Delete(vc);
             Expect(!Portable.HasSystemRuntime(fixture),"beta extension DLL alone insufficient");
             string file=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"CapacityWatch.exe");
-            Expect(FileVersionInfo.GetVersionInfo(file).ProductVersion=="0.5.0-beta.1","beta executable identity");
+            Expect(FileVersionInfo.GetVersionInfo(file).ProductVersion=="0.6.0-beta.1","beta executable identity");
             var demo=View(new Settings());
             try {
-                Expect(demo.Window.Title.Contains("0.5.0-beta.1"),"beta visible in window title");
+                Expect(demo.Window.Title.Contains("0.6.0-beta.1"),"beta visible in window title");
             } finally {demo.Window.Close();}
             foreach (var region in new[]{"ap-tokyo-1","ap-singapore-1","ap-seoul-1"}) {
                 var c=Bundled(region);
                 var gate=new LaunchGate();
-                Expect(!LaunchGate.Supported(c) && !gate.Enabled && !gate.Enable(c,"","",true,true),
-                    "beta non-Osaka cannot arm "+region);
+                Expect(LaunchGate.Supported(c) && !gate.Enabled && !gate.Enable(c,"","",true,true) &&
+                    !gate.Valid(c,"","",Util.Now),"beta unverified home cannot arm "+region);
             }
             if(passed.Count-first!=9)throw new Exception("Incomplete beta desktop checks");
             Console.WriteLine("BETA_DESKTOP 9");

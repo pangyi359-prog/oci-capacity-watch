@@ -22,7 +22,7 @@ from cryptography.hazmat.primitives import serialization as ser
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 PROMPTS = [
-    "我已核对该租户的当前未升级 Free Tier 状态、不可超额扣款、证据时间和余额，无付费计划。",
+    "我已核实唯一主区域和账户、未升级 Free Tier、无付费超额、无试用抵扣、当月及持续用量与区域免费资格，证据当前有效。",
     "我已核对 1 核 6 GB 的指定平台镜像、50 GB 平衡卷、网络与 IP 等全部费用，无需抵扣且总额为零。",
     "我已核对同一方案的 1 核 2 GB 配置也符合 Always Free，全部费用为零且无需抵扣。",
     "我已对清历史请求与残余资源，确认没有待定结果、其他创建程序或并发购买者，并获准仅创建一台。",
@@ -51,7 +51,7 @@ def save(path, raw):
 
 def sign(key, spec, evidence, start, until):
     statement = dict(id=secrets.token_hex(16), reviewed=start, expires=until, spec=spec,
-                     evidence=evidence, policy=grant.POLICY)
+                     evidence=evidence, policy=grant.policy(spec))
     grant.check_statement(statement, start)
     signed = key.sign(grant.VERSION + grant.canonical(statement))
     raw = grant.canonical(dict(statement=statement, issuer=base64.b64encode(public(key)).decode(),
@@ -93,6 +93,8 @@ def main():
         print("核对本地计划原文及以下摘要。不要公开此终端或核价单。")
         print("计划 SHA-256", grant.digest(grant.canonical(spec)))
         print("区域", spec["region"],"可用域", spec["domain"],"实例名",spec["name"],"临时公网 IPv4",spec["public_ip"])
+        print("主区域键", grant.region_entry(spec["region"])[0], "故障域", spec["fd"] or "不指定",
+              "要求两档均零费用，含网络流量、性能、备份、临时地址、持续与一次性费用。")
         print("账户摘要", grant.digest(spec["tenancy"].encode())[:12], "子网摘要",grant.digest(spec["subnet"].encode())[:12])
         for name in ("image", "nsg", "ssh_public_key"):
             print(name, grant.digest(spec[name].encode())[:12] if spec[name] else "无")

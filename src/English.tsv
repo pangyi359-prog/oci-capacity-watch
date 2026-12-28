@@ -22,20 +22,20 @@
 查看记录  ›	History  ›
 巡检趋势	Recent checks
 默认关闭	Off by default
-大阪 A1  ·  仅创建一台	Osaka A1  ·  One instance
+主区域 A1  ·  仅创建一台	Home region A1  ·  One instance
 启用仅对本次会话有效。关窗、暂停或修改连接都会解除授权。已经提交的请求无法撤回。	Approval ends when you close, pause or change connection. You cannot recall a request already sent.
 01    优先创建	01    First choice
 02    首选明确缺货时	02    If primary is empty
 03    创建请求上限	03    Launch limit
 1 次  ·  不重发	Once  ·  No retry
-大阪条件初查  →	Check Osaka  →
+主区域初查  →	Check home  →
 创建前检查	Before you launch
-一次性核价单  ·  .ocw	Single-use cost approval  ·  .ocw
+零费用核价单  ·  v2 .ocw	Zero-cost approval  ·  v2 .ocw
 选择文件	Choose file
 核价单路径	Approval file
 复核公钥指纹  ·  通过独立可信渠道核对的 64 位 SHA-256	Reviewer key fingerprint  ·  Verify the 64 hex characters independently
 复核公钥 SHA-256	Reviewer key SHA-256
-我已核对账户与费用，确认只有本程序可创建，允许本次监控遇到合格库存时提交一次。	I verified the account and price. This is the sole launcher. Allow one eligible request this session.
+我确认两档均免费，无需试用金。只有本程序可创建，允许本次监控提交一次。	Both sizes are free without credits. Only this app may launch. Allow one request this session.
 1   核对凭据与云端	1   Verify evidence
 2   本次启用	2   Enable once
 停用自动创建	Disable
@@ -62,7 +62,7 @@ Python 解释器路径	Python executable
 区域 · 与配置保持一致	Region · must match profile
 区域	Region
 读取可用域	Read ADs
-大阪条件初查	Osaka check
+主区域初查	Check home
 取消检查	Cancel
 连接助手	Connection guide
 按需读取  ·  不创建资源	On demand  ·  Read only
@@ -129,7 +129,6 @@ A1 配额	A1 limit
 已停用自动创建。如需继续，可单独开启监控。	Auto-create is off. Start a watch separately to continue.
 将额外查询主区域、区间、订阅、用量、限额、实例、卷、网络、镜像和工作请求。将核对核价单，暂不创建资源。允许本次预检吗？	Read home region, compartments, subscriptions, usage, limits, instances, disks, network, image and work requests. This preflight checks the cost approval without creating resources. Continue?
 确认核价与资源查询	Confirm price and resource checks
-将按核价单在大阪根区间创建一台 A1。首选 1 核 6 GB，仅在首选明确缺货时用 1 核 2 GB。	Launch one A1 in the Osaka root compartment per approval. Prefer 1 OCPU / 6 GB. Use 1 OCPU / 2 GB only after explicit primary shortage.
 \n50 GB 平衡引导卷，不修改网络规则。	\n50 GB balanced boot volume. Network rules unchanged.
 \n有效计划 SHA-256（请与复核人逐项核对）\n	\nEffective plan SHA-256 (verify all details independently)\n
 \n\n此操作可真实分配云资源。核价和额度检查无法代替 Oracle 最终账单。若有任何费用疑问请选择“否”。	\n\nThis can allocate real resources. Price and limit checks cannot guarantee a zero bill. Choose No if in doubt.\n
@@ -155,7 +154,6 @@ A1 配额	A1 limit
 验证签名并读取账户、用量、资源与权限。本步骤不创建。	Checking signature, account, usage, resources and access. No launch.
 本次授权已生效，符合条件时将尝试一次真实创建。\n	Armed for one eligible launch this session.\n
 预检通过，尚未启用。\n	Preflight complete. Awaiting approval.\n
-当前不可启用。请先在“连接设置”保存大阪 OCI 直连和两档 A1 配置。离线演示和本地报告只可查看。	Save an Osaka OCI connection with both A1 options first. Local and demo modes can only display data.
 请先暂停监控，再选择复核人签发的核价单。	Pause monitoring before choosing the reviewer's cost approval.
 选取核价单并核对独立复核指纹，然后进行云端预检。第一步不会创建实例。	Choose the approval and check the independent fingerprint. The first step reads cloud data only.
 OCI 已受理 1 核 	OCI accepted 1 OCPU /\s
@@ -176,9 +174,7 @@ OCI 已受理一次请求	OCI accepted one request
 已填入专用路径，尚未运行。请核对文件来源，再选择读取范围。	Dedicated interpreter selected. Verify its source before use.
 未找到内置环境。请完整解压便携包，或手动选择可信的 Python 3.12 环境。	Extract the full portable ZIP or choose a trusted Python 3.12 runtime.
 已填入下方表单。请核对可用域和规格，再「保存并返回概览」。尚未查询库存。	Check the AD and shapes, then save. No capacity check yet.
-只想监控可点「读取可用域」。大阪初查还会读主区域、订阅及已用和剩余配额。两项均可跳过。	Read ADs for monitoring. The optional Osaka check also reads home region, subscription and quota usage.
 上次的读取结果已过期。请按需要重新读取。	Results expired. Refresh as needed.
-仅支持大阪主区域的 A1 条件初查	Only available for A1 in Osaka home region
 请先暂停当前监控或检查	Pause the watch or check first
 检查已取消	Check cancelled
 未取得完整结果	Result incomplete
@@ -197,7 +193,6 @@ OCI 已受理一次请求	OCI accepted one request
     区域  	    Region\s\s
 \n不查询库存，不核价，不提交创建，也不保存账户结果。\n\n允许本次只读查询吗？	\nNo capacity query, price validation, launch or saved account results.\n\nAllow this lookup?
 确认读取 OCI	Confirm OCI lookup
-读取大阪账户条件…	Checking Osaka account…
 读取可用域…	Reading ADs…
 本次只读  ·  最长约 90 秒	Read only  ·  90 s limit
 巡检记录	History
@@ -273,7 +268,6 @@ OCI 区域	OCI region
 请选择可信的 Python 3.12 x64，或先运行随包提供的 setup-sdk.cmd。	Choose bundled Python or a trusted Python 3.12 x64 runtime.
 请填写本机 OCI 配置名称。	Enter your local OCI profile name.
 请填写配置所用的区域，例如 ap-osaka-1。	Enter the profile region, e.g. ap-osaka-1.
-A1 条件初查仅支持大阪区域。其他区域可使用「读取可用域」。	A1 precheck only supports Osaka. Use Read ADs for other regions.
 SDK 或程序文件不匹配。请使用完整解压包和专用环境。	SDK or app mismatch. Extract the full ZIP and use its bundled runtime.
 未能读取配置。请核对配置名、密钥路径和文件权限。	Check profile, key path and local permissions.
 身份验证失败。请检查本机系统时间和 API 配置。	Authentication failed. Check the clock and API profile.
@@ -285,8 +279,6 @@ OCI 已限流。暂停查询，稍后手动重试。	Rate limited. Pause queries
 服务暂时不可用。请稍后再试。	Service unavailable. Try later.
 本次读取已取消。	Lookup cancelled.
 未检查	Not checked
-大阪主区域，单一可用域	Osaka home, one AD
-不满足大阪主区域与单可用域条件	Requires Osaka home and a single AD
 订阅字段齐全，仍需核价	Fields present. Price unverified
 有效期未通过核验	Validity unverified
 缺少经典订阅确认	Classic subscription unconfirmed
@@ -374,17 +366,17 @@ OCI 直连	OCI
 02   查看已有报告	02   Read an existing report
 本地模式只读用户选定的 UTF-8 JSON 文件，每 10 秒复读。FORMAL 固定代表 A1 1 OCPU / 6 GB，TEMP 固定代表 A1 1 OCPU / 2 GB。只使用确认符合该约定的报告。具体格式参见 docs/REPORT.md。	Local mode reads only your selected UTF-8 JSON file every 10 seconds. FORMAL must mean A1 1 OCPU / 6 GB and TEMP must mean A1 1 OCPU / 2 GB. Verify the mapping first. See docs/REPORT.md.
 03   直连 Oracle Cloud	03   Connect to Oracle Cloud
-便携版内置查询环境。准备好本机 API 配置后，选择「连接设置 → OCI 直连 → 使用内置环境」。可手动填写完整可用域，或确认后读取列表。大阪条件初查另读订阅和配额，仍需单独核价。详见 docs/CONNECT.md。	Use the bundled runtime in Connection → OCI. Prepare your personal API profile and copy the full AD or confirm a lookup. The Osaka check also reads subscription and limits. Price needs separate verification. See docs/CONNECT.md.
+便携版内置查询环境。准备好本机 API 配置后，选择「连接设置 → OCI 直连 → 使用内置环境」。可手动填写完整可用域，或确认后读取列表。主区域初查另读订阅和配额，仍需单独核价。详见 docs/CONNECT.md。	Use the bundled runtime in Connection → OCI. Prepare your personal API profile and copy the full AD or confirm a lookup. The home-region check also reads subscription and limits. Price needs separate verification. See docs/CONNECT.md.
 04   读懂库存和提醒	04   Capacity and alerts
 报告表示一个时间点的容量，不保证免费或预留。首选明确无货时才提示可用备选。选择改变后提醒一次，报告重复、旧数据、暂时失败和短暂断网不会重新触发。同一来源最多保留 180 条记录，所有时间按系统本地时区显示。	Reports are snapshots. Capacity does not guarantee free eligibility or a reservation. Fallback requires confirmed primary shortage. Duplicate, expired or transient failures will not repeat an alert. Each source keeps 180 rows in local time.
 05   记录与故障处理	05   Storage and troubleshooting
 监控数据存于 %LOCALAPPDATA%\OCI Capacity Watch\v2。记录异常时暂停该来源，先备份并核对。一次提交记录单独保存在同级 once 目录。切勿删除、回滚或覆盖该目录。	Records live in %LOCALAPPDATA%\OCI Capacity Watch\v2. If an error pauses a source, back up records and investigate. Never delete, roll back or overwrite submission records in the neighboring once folder.
 06   可选自动创建	06   Optional auto-create
-默认关闭。仅支持大阪 A1、签名核价单与独立的会话授权。预检只查资料，启用后有货可提交一次真实创建。若已有请求或结果不明，先到控制台核对，不要移除 once 记录。详见 docs/AUTO.md。	Off by default. Requires Osaka A1, signed cost approval and fresh consent. Preflight only reads data. Arming permits one real launch. Check pending requests in OCI. Preserve the once folder. See docs/AUTO.md.
+默认关闭。仅限核实后的主区域 A1，须有新版零费用核价单和本次授权。预检只查资料，启用后有货可提交一次真实创建。若已有请求或结果不明，先到控制台核对，不要移除 once 记录。详见 docs/AUTO.md。	Off by default. Requires home-region A1, v2 signed zero-cost approval and fresh consent. Preflight only reads data. Arming permits one real launch. Check pending requests in OCI. Preserve the once folder. See docs/AUTO.md.
 07   核对原有程序的巡检	07   Inspect an existing monitor
 本地报告模式下进入「巡检记录」，选择「核对上游日志」并打开与状态文件配套的 JSONL。新窗口单独统计巡检、有效报告和登记创建尝试次数，不接管原有程序。	For a local source, select Inspect log in History and open the matching JSONL. Separate counts show checks, valid reports and recorded launch attempts. The original monitor stays independent.
 关于此应用	About
-OCI Capacity Watch  ·  v0.5.0-beta.1    未签名测试版。非 Oracle 官方产品。没有费用担保或后台服务。开源许可证见分发包根目录 LICENSE。	OCI Capacity Watch  ·  v0.5.0-beta.1    Unsigned community beta. No billing guarantee or background service. See LICENSE.
+OCI Capacity Watch  ·  v0.6.0-beta.1    未签名测试版。非 Oracle 官方产品。没有费用担保或后台服务。开源许可证见分发包根目录 LICENSE。	OCI Capacity Watch  ·  v0.6.0-beta.1    Unsigned community beta. No billing guarantee or background service. See LICENSE.
 提醒设置	Alert settings
 演示记录仅在内存中显示，不投递到 Windows。	Demo alerts stay in memory with no desktop delivery.
 同一库存状态只提醒一次。记录表示应用已生成提醒，不表示系统一定显示了横幅。窗口关闭后不再监控。	An alert records an availability change. Windows can hide banners. Closing the window stops monitoring.

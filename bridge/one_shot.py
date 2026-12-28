@@ -60,7 +60,7 @@ class Slot:
 
 
 def select(report, spec):
-    require(report["region"] == grant.REGION and report["domain"] == spec["domain"] and report["fd"] == spec["fd"]
+    require(report["region"] == spec["region"] and report["domain"] == spec["domain"] and report["fd"] == spec["fd"]
             and (report["primary"], report["secondary"]) == tuple(map(probe.target_key, grant.TARGETS)), "scope")
     cap = report["capacity"]
     require(probe.request_id(cap.get("request_id")), "incomplete")
@@ -95,8 +95,10 @@ def payload(models, spec, ram, ticket_id):
         freeform_tags={"ocw-order":ticket_id})
 
 
-def guarded_send(client, sdk, body, token, final_check):
+def guarded_send(client, sdk, body, token, final_check, region):
     """Check the actual prepared HTTP request. Prevent redirects, SDK replays and adapter retries."""
+    readiness.sdk_region(sdk, region)
+    endpoint = "https://iaas." + region + ".oraclecloud.com/20160918/instances"
     session = client.base_client.session
     expected = client.base_client.sanitize_for_serialization(body)
     original = session.send
@@ -108,7 +110,7 @@ def guarded_send(client, sdk, body, token, final_check):
     def send(request, **kwargs):
         nonlocal sent
         require(not sent, "held")
-        require(request.method == "POST" and request.url == "https://iaas.ap-osaka-1.oraclecloud.com/20160918/instances"
+        require(request.method == "POST" and request.url == endpoint
                 and request.headers.get("opc-retry-token") == token and not kwargs.get("proxies")
                 and kwargs.get("verify", True) is True, "scope")
         actual = json.loads(request.body, object_pairs_hook=grant.unique)
@@ -129,7 +131,7 @@ def verified_receipt(receipt, spec, claim, ram, trigger, observed):
     require(receipt.status in (200, 201, 202) and probe.request_id(rid), "unknown")
     require(digest(("report|" + rid).encode()) not in (trigger, observed), "unknown")
     obj = receipt.data
-    require(grant.ocid(obj.id, "instance") and obj.compartment_id == spec["tenancy"]
+    require(grant.ocid(obj.id, "instance", spec["region"]) and obj.compartment_id == spec["tenancy"]
             and obj.availability_domain == spec["domain"] and obj.shape == grant.SHAPE
             and obj.display_name == spec["name"] and (not spec["fd"] or obj.fault_domain == spec["fd"])
             and obj.lifecycle_state in ("PROVISIONING", "STARTING", "RUNNING")
@@ -141,13 +143,16 @@ def verified_receipt(receipt, spec, claim, ram, trigger, observed):
     image = getattr(obj, "image_id", None)
     if source is not None:
         require(source.source_type == "image" and source.image_id == spec["image"], "unknown")
+        for field, expected in (("boot_volume_size_in_gbs", 50), ("boot_volume_vpus_per_gb", 10)):
+            value = getattr(source, field, None)
+            require(value is None or (type(value) is int and value == expected), "unknown")
     require((image is None and source is not None) or image == spec["image"], "unknown")
     return digest(obj.id.encode()), digest(rid.encode())
 
 
 def binding(q, cfg, spec):
-    require(cfg["region"] == grant.REGION == q["region"] and cfg["tenancy"] == spec["tenancy"]
-            and cfg["user"] == spec["user"], "scope")
+    require(cfg["region"] == spec["region"] == q["region"] and cfg["tenancy"] == spec["tenancy"]
+            and cfg["user"] == spec["user"] and all(q[k] == spec[k] for k in ("profile", "domain", "fd")), "scope")
 
 
 def dispatch(q, sdk, cfg, slot, authorize, *, client_factory=None, send=None):
@@ -157,6 +162,20 @@ def dispatch(q, sdk, cfg, slot, authorize, *, client_factory=None, send=None):
     claim, checksum = grant.load_ticket(q["permit"], q["pin"], q)
     spec = claim["spec"]
     binding(q, cfg, spec)
+    # The real adapter must still be reading the same local profile when it
+    # finishes preflight, reserves the one shot, and hands the request to TLS.
+    original = dict(cfg)
+
+    def stable_profile():
+        if client_factory is not None:  # dependency-injected inventory tests have no local profile
+            return
+        try:
+            current = probe.load_profile(q, Path.home())
+        except Exception:
+            raise Hold("configuration") from None
+        require(current == original, "configuration")
+        binding(q, current, spec)
+
     attempt = q["operation"] == "attempt"
     if attempt:
         require(q["confirmed"] == checksum and grant.sha_text(q["trigger"]) and
@@ -166,12 +185,18 @@ def dispatch(q, sdk, cfg, slot, authorize, *, client_factory=None, send=None):
     slot.check()
     entry = time.time()
     elapsed = time.monotonic()
+    readiness.sdk_region(sdk, spec["region"])
     clients = (client_factory or readiness.Cloud)(sdk, cfg)
-    readiness.readiness(clients, spec, claim["expires"], sdk, q["ram"] or 2)
+    domains = readiness.readiness(clients, spec, claim["expires"], sdk, q["ram"] or 2)
     grant.check_statement(claim, time.time())
     slot.check()
     if not attempt:
+        stable_profile()
+        _, current = grant.load_ticket(q["permit"], q["pin"], q)
+        require(current == checksum, "signature")
         return dict(state="ready", checksum=checksum, expires=claim["expires"], name=spec["name"],
+                    home=spec["region"], home_key=claim["policy"]["homeKey"], domain=spec["domain"],
+                    domain_count=len(domains), fd=spec["fd"], policy_version=2, catalog=grant.CATALOG,
                     public=spec["public_ip"], tenancy=digest(spec["tenancy"].encode())[:12],
                     plan=digest(canonical(spec)), login=digest(spec["ssh_public_key"].encode())[:12],
                     nsg=digest(spec["nsg"].encode())[:12] if spec["nsg"] else "",
@@ -197,31 +222,48 @@ def dispatch(q, sdk, cfg, slot, authorize, *, client_factory=None, send=None):
         grant.check_statement(claim, now)
         return now
 
-    def final_check():
+    def final_check(reserved=False):
         _, current = grant.load_ticket(q["permit"], q["pin"], q, freshness())
         require(current == checksum, "signature")
         require(authorize("confirm", q["nonce"], checksum, ram), "cancelled")
+        stable_profile()
+        binding(q, cfg, spec)
+        readiness.sdk_region(sdk, spec["region"])
+        if reserved:
+            require(slot.marker.read_bytes() == canonical(marker) and not slot.receipt.exists(), "storage")
+        _, current = grant.load_ticket(q["permit"], q["pin"], q, freshness())
+        require(current == checksum, "signature")
         # A paused parent or a clock change during either round-trip invalidates this observation.
         freshness()
 
     body = payload(sdk.core.models, spec, ram, claim["id"])
     # Retry token is deterministic per signed order, never stored or logged in plaintext.
-    token = digest(("ocw-a1-v1/" + claim["id"] + "/" + spec["tenancy"]).encode())
-    marker = dict(version=1, order=claim["id"], checksum=checksum, observed=req_hash,
+    token = digest(("ocw-a1-v2/" + claim["id"] + "/" + spec["tenancy"] + "/" + spec["region"]).encode())
+    marker = dict(version=2, order=claim["id"], checksum=checksum, observed=req_hash,
+                  home=spec["region"], scope=digest(canonical(spec)), trigger=q["trigger"],
                   at=int(time.time()), ram=ram, state="unknown")
     final_check()
     slot.reserve(marker)
     try:
+        def reserved_check():
+            final_check(reserved=True)
         if send is None:
-            receipt = guarded_send(clients.launch_client(), sdk, body, token, final_check)
+            receipt = guarded_send(clients.launch_client(), sdk, body, token, reserved_check, spec["region"])
         else:
-            receipt = send(clients.compute, sdk, body, token, final_check)
+            receipt = send(clients.compute, sdk, body, token, reserved_check)
         identity, request = verified_receipt(receipt, spec, claim, ram, q["trigger"], req_hash)
-        slot.acknowledge(dict(version=1, marker=digest(canonical(marker)), state="accepted", at=int(time.time()),
+        slot.acknowledge(dict(version=2, marker=digest(canonical(marker)), state="accepted", at=int(time.time()),
                               instance=identity, request=request))
         return dict(state="accepted", ram=ram, resource=identity[:12])
     except Exception:
         return dict(state="unknown")
+
+
+def profile_binding(cfg, checksum):
+    """Ephemeral consent binding. Never read or relay key material in this digest."""
+    keys = ("region", "tenancy", "user", "fingerprint", "key_file")
+    require(all(type(cfg.get(k)) is str and cfg[k].strip() for k in keys), "configuration")
+    return digest(canonical(["ocw/preflight-profile/1", checksum, {k:cfg[k] for k in keys}]))
 
 
 def run(q, authorize):
@@ -243,8 +285,16 @@ def run(q, authorize):
     except Exception:
         raise Hold("configuration") from None
     binding(q, cfg, claim["spec"])
+    pinned = profile_binding(cfg, checksum)
+    if q["operation"] == "attempt":
+        require(q.get("profile_binding") == pinned, "configuration")
     try:
-        return dispatch(q, oci, cfg, store, authorize)
+        result = dispatch(q, oci, cfg, store, authorize)
+        if result["state"] == "ready":
+            result["profile_binding"] = pinned
+        return result
+    except probe.Reject as exc:
+        raise Hold("scope" if str(exc) == "scope" else "incomplete") from None
     except oci.exceptions.ServiceError as exc:
         kind = {401:"auth", 403:"forbidden", 404:"scope", 429:"throttle"}.get(exc.status, "unverified")
         raise Hold(kind) from None

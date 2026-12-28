@@ -1,4 +1,4 @@
-OCI Capacity Watch 0.5.0-beta.1   /   快速开始   /   Quick start
+OCI Capacity Watch 0.6.0-beta.1   /   快速开始   /   Quick start
 
 Windows x64 · .NET Framework 4.8
 
@@ -17,6 +17,8 @@ Windows x64 · .NET Framework 4.8
 
 不要运行 ocw-runtime 里的 python.exe。不要发送私钥、配置或个人日志。
 外部提醒与自动创建默认关闭。库存和限额均不能证明免费。
+先点「主区域初查」。只有核实为免费且经独立签单和本人授权才可在主区域尝试一次。
+升级须保留 once 记录。旧版核价单无效。请看 docs\AUTO.md。
 应用打开时才监控。关闭程序即停止，已发送的请求无法撤回。
 
 错误码 14 表示系统缺少 Visual C++ v14 x64，仍可使用演示及本地报告。
@@ -40,5 +42,7 @@ Use your own OCI profile. Saving does not query the cloud. Confirm a query separ
 If the package check fails, unpack again to a short, empty local path.
 Keep your local history and once records. Never share your keys, config or private logs.
 Forwarding and auto-create start off. Capacity does not establish free eligibility.
+Use Check home before considering a single launch. Independent v2 approval for both sizes
+and explicit session consent are required. Never remove an existing submission record.
 Closing stops checks. Previously sent requests cannot be recalled. See README.en.md.
 Third-party notices and source instructions are in docs/THIRD-PARTY.md.

@@ -57,9 +57,9 @@ foreach ($key in @('CapacityWatch.exe','ocw-runtime/python.exe','licenses/SOURCE
 }
 $exe = $paths['CapacityWatch.exe']
 $version = [Diagnostics.FileVersionInfo]::GetVersionInfo($exe)
-if ($version.FileVersion -ne '0.5.0.0') {throw 'Unexpected executable version.'}
-if ($version.ProductVersion -cne '0.5.0-beta.1' -or
-    ([IO.File]::ReadAllLines($paths['BUILD.txt'])[0] -cne 'Version 0.5.0-beta.1')) {throw 'Unexpected beta identity.'}
+if ($version.FileVersion -ne '0.6.0.0') {throw 'Unexpected executable version.'}
+if ($version.ProductVersion -cne '0.6.0-beta.1' -or
+    ([IO.File]::ReadAllLines($paths['BUILD.txt'])[0] -cne 'Version 0.6.0-beta.1')) {throw 'Unexpected beta identity.'}
 if ($paths.Keys -match '(?i)(^|/)vcruntime[^/]*\.dll$') {throw 'Unexpected VC runtime redistribution.'}
 foreach ($key in @('licenses/sources/crc32c-2.8.tar.gz','licenses/sources/certifi-2026.11.20.tar.gz','docs/THIRD-PARTY.md')) {
     if (-not $seen.ContainsKey($key)) {throw 'Missing source or attribution.'}

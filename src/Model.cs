@@ -125,7 +125,7 @@ namespace CapacityWatch {
                 return L.T("请选择可信 Python 环境中的 python.exe。");
             if(!Regex.IsMatch(Profile??"",@"\A[a-zA-Z0-9_.-]{1,64}\z")) return L.T("配置名称只允许字母、数字、点、横线及下划线。");
             if(!Util.Region(Region)) return L.T("请输入区域标识，例如 ap-osaka-1。");
-            if(!Regex.IsMatch(Domain??"",@"\A[A-Za-z0-9]+:"+Regex.Escape(Region.ToUpperInvariant())+@"-AD-[1-9][0-9]?\z"))
+            if(!HomeRegions.Domain(Region,Domain,false))
                 return L.T("请从 OCI 复制本区域完整的可用域名称，包含冒号前的前缀。");
             if(Fault!="" && !Regex.IsMatch(Fault??"",@"\AFAULT-DOMAIN-[123]\z")) return L.T("请检查故障域。");
             if(Interval<60 || Interval>3600) return L.T("巡检间隔应为 60–3600 秒。");

@@ -93,14 +93,14 @@ namespace CapacityWatch {
             if(page==4) {
                 Info(holder,L.T("01   选择来源"),L.T("离线演示只使用合成数据。切换到「连接设置」可选择本地文件或使用个人的 OCI 配置。保存不会自动查询云端。普通启动需要手动点击「开始监控」，关闭窗口即停止。"));
                 Info(holder,L.T("02   查看已有报告"),L.T("本地模式只读用户选定的 UTF-8 JSON 文件，每 10 秒复读。FORMAL 固定代表 A1 1 OCPU / 6 GB，TEMP 固定代表 A1 1 OCPU / 2 GB。只使用确认符合该约定的报告。具体格式参见 docs/REPORT.md。"));
-                Info(holder,L.T("03   直连 Oracle Cloud"),L.T("便携版内置查询环境。准备好本机 API 配置后，选择「连接设置 → OCI 直连 → 使用内置环境」。可手动填写完整可用域，或确认后读取列表。大阪条件初查另读订阅和配额，仍需单独核价。详见 docs/CONNECT.md。"));
+                Info(holder,L.T("03   直连 Oracle Cloud"),L.T("便携版内置查询环境。准备好本机 API 配置后，选择「连接设置 → OCI 直连 → 使用内置环境」。可手动填写完整可用域，或确认后读取列表。主区域初查另读订阅和配额，仍需单独核价。详见 docs/CONNECT.md。"));
                 Info(holder,L.T("04   读懂库存和提醒"),L.T("报告表示一个时间点的容量，不保证免费或预留。首选明确无货时才提示可用备选。选择改变后提醒一次，报告重复、旧数据、暂时失败和短暂断网不会重新触发。同一来源最多保留 180 条记录，所有时间按系统本地时区显示。"));
                 Info(holder,L.T("05   记录与故障处理"),L.T("监控数据存于 %LOCALAPPDATA%\\OCI Capacity Watch\\v2。记录异常时暂停该来源，先备份并核对。一次提交记录单独保存在同级 once 目录。切勿删除、回滚或覆盖该目录。"));
-                Info(holder,L.T("06   可选自动创建"),L.T("默认关闭。仅支持大阪 A1、签名核价单与独立的会话授权。预检只查资料，启用后有货可提交一次真实创建。若已有请求或结果不明，先到控制台核对，不要移除 once 记录。详见 docs/AUTO.md。"));
+                Info(holder,L.T("06   可选自动创建"),L.T("默认关闭。仅限核实后的主区域 A1，须有新版零费用核价单和本次授权。预检只查资料，启用后有货可提交一次真实创建。若已有请求或结果不明，先到控制台核对，不要移除 once 记录。详见 docs/AUTO.md。"));
                 Info(holder,L.T("07   核对原有程序的巡检"),L.T("本地报告模式下进入「巡检记录」，选择「核对上游日志」并打开与状态文件配套的 JSONL。新窗口单独统计巡检、有效报告和登记创建尝试次数，不接管原有程序。"));
                 Info(holder,L.S("08   多区域与转发","08   Comparing regions and forwarding"),
                     L.S("每次保存一个来源后，到「多区域看板」添加当前配置。看板不会创建实例或向外部转发提醒。单区域直连可从「库存提醒」开启本次会话转发。","Save one source at a time, then add it on Regions. The board never creates instances or forwards alerts. A single OCI connection can opt in to session-only forwarding in Alerts."));
-                Info(holder,L.T("关于此应用"),L.T("OCI Capacity Watch  ·  v0.5.0-beta.1    未签名测试版。非 Oracle 官方产品。没有费用担保或后台服务。开源许可证见分发包根目录 LICENSE。"));
+                Info(holder,L.T("关于此应用"),L.T("OCI Capacity Watch  ·  v0.6.0-beta.1    未签名测试版。非 Oracle 官方产品。没有费用担保或后台服务。开源许可证见分发包根目录 LICENSE。"));
                 return;
             }
             bool alerts=page==2;

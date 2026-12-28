@@ -4,11 +4,13 @@
 
 Windows 桌面应用，帮你查看 Oracle Cloud 两档 Flex 规格的库存、对比多个区域、辨别查询失败和真实缺货。已有监控程序时也可以只读本地报告。
 
-**Windows x64 · .NET Framework 4.8 · 中文 / English · MIT · v0.5.0-beta.1**
+**Windows x64 · .NET Framework 4.8 · 中文 / English · MIT · v0.6.0-beta.1**
 
-[下载 Windows 测试版](https://github.com/pangyi359-prog/oci-capacity-watch/releases/tag/v0.5.0-beta.1)，在 Assets 选择文件名含 **windows-x64-portable** 的 ZIP。Source code 需要自行编译。
+[下载 Windows 测试版](https://github.com/pangyi359-prog/oci-capacity-watch/releases/tag/v0.6.0-beta.1)，在 Assets 选择文件名含 **windows-x64-portable** 的 ZIP。Source code 需要自行编译。
 
 > **未签名的 Beta，尚未在全新 Windows 上验收。** 建议先试离线演示。ZIP 摘要只能核对内容，不能证明发布者身份。遇到 Windows 或单位拦截请停止，不要关闭防护。需要可信签名时请等待正式版。
+
+**此次新增主区域 A1 单次创建。** 例如你的主区域是东京，就可以在东京核对两档费用和账户条件。可以同时比较新加坡的库存，但不会在那里自动下单。先看[主区域清单](docs/HOME-REGIONS.md)。仅监控不需要核价单。
 
 双击程序即可看演示和本地报告。内置查询组件还需系统已有 [Microsoft Visual C++ v14 x64](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist?view=msvc-170)。程序不代装任何组件。
 
@@ -60,14 +62,14 @@ Windows 桌面应用，帮你查看 Oracle Cloud 两档 Flex 规格的库存、�
 ![合成示例，演示连接设置和账户检查](docs/guide.png)
 
 - **读取可用域** 只获取指定区域的列表。选择后需点「填入可用域」并保存。也可直接手填。
-- **大阪条件初查** 另读主区域、订阅和 A1 区域配额中的已用量与剩余量，不查月度计费用量。配额足够时也可能缺货、订阅证据不足或需要付费。结果展示 5 分钟，切换配置即清空。
+- **主区域初查** 另读租户主区域与已订阅区域，匹配且适用时才读取订阅和 A1 区域配额中的已用量与剩余量，不查月度计费用量。配额足够时也可能缺货、订阅证据不足或需要付费。结果展示 5 分钟，切换配置即清空。
 - 两项均需单独确认。不会启动轮询、核价、请求实例或代替后续授权。具体接口、故障说明及手工方法见[连接指南](docs/CONNECT.md)。
 
 ## 大阪以外也可以查吗
 
 可以。例如东京 `ap-tokyo-1`、新加坡 `ap-singapore-1`、首尔 `ap-seoul-1`。先确认账户已订阅该区域、配置与权限匹配，再在「连接设置」选择 OCI 直连，填写该区域的配置名和区域标识，点「读取可用域」并选择、填入、保存。回到「多区域看板」添加这个来源。每换一个区域，重复上述步骤。请使用本租户返回的可用域，不要照抄示例。
 
-只支持 SDK 已登记且域名格式兼容的 OC1 商业区域。每个已启用提醒的来源可发出本机提示。看板不会自动提交实例。一次性自动创建仅限大阪为主区域的 A1 方案，默认关闭。[Oracle Always Free 计算资源](https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm)受主区域和资格限制。其他区域有货不代表可免费创建。
+只支持 SDK 已登记且域名格式兼容的 OC1 商业区域。每个已启用提醒的来源可发出本机提示。看板不会自动提交实例。单一来源的 A1 自动创建默认关闭，仅限核实后的租户主区域。春川及无法核实的区域只允许监控。[Oracle Always Free 计算资源](https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm)受主区域和资格限制。其他区域有货不代表可免费创建。
 
 ## 看不同区域和变化趋势
 
@@ -79,11 +81,13 @@ Windows 桌面应用，帮你查看 Oracle Cloud 两档 Flex 规格的库存、�
 
 ![离线样本的区间统计](docs/trends.png)
 
-## 可选功能 · 有货后尝试创建一台大阪 A1
+## 可选功能 · 在自己的主区域尝试创建一台 A1
 
 ![自动创建页默认关闭，离线演练不会发送请求](docs/automatic.png)
 
-在「自动创建」点 **离线演练** 就能查看取舍。演练无需账户，不会触发创建。实际启用必须使用[直连配置](docs/CONNECT.md)、独立复核的签名核价单和本次会话的最终确认。不得与其他创建程序同时使用。
+在「自动创建」点 **离线演练** 就能查看取舍。演练无需账户，不会触发创建。实际启用必须使用完整便携包的[内置环境与直连配置](docs/CONNECT.md)、独立复核人签发的 v2 零费用核价单和本次会话的最终确认。不得与其他创建程序同时使用。
+
+请先在「连接设置」选「主区域初查」。选择自己的主区域和可用域，保存后在「自动创建」核对 v2 凭据、主区域、账户、镜像与网络，按提示单独授权。旧版核价单不能复用。预检成功仍保持关闭。
 
 1. 两档完整可核实时，优先 1 核 6 GB。只有 6 GB 明确缺货且 2 GB 有货，才可能选 1 核 2 GB。不切换付费规格。
 2. 自动创建使用新报告复查。库存变化先等待，不用缓存结果抢先下单。提交一次后停止，丢失回执也不会重发。
@@ -119,7 +123,7 @@ $python = Join-Path $env:LOCALAPPDATA 'OCI Capacity Watch\sdk-0.3.0\Scripts\pyth
 
 ## 数据与卸载
 
-当前用户的 `%LOCALAPPDATA%\OCI Capacity Watch\v2` 继续保存 v0.2 至 v0.5 的本机偏好和监控摘要，主看板共用单窗口锁。v0.1 使用独立的 v1 目录。提交记录另存于 `%LOCALAPPDATA%\OCI Capacity Watch\once`。只要记录存在，自动创建就会锁定。不要删除、回滚或覆盖这些记录来重试。
+当前用户的 `%LOCALAPPDATA%\OCI Capacity Watch\v2` 继续保存 v0.2 至 v0.6 的本机偏好和监控摘要，主看板共用单窗口锁。v0.1 使用独立的 v1 目录。提交记录另存于 `%LOCALAPPDATA%\OCI Capacity Watch\once`。只要记录存在，自动创建就会锁定。不要删除、回滚或覆盖这些记录来重试。
 
 没有开机自启、计划任务或遥测。卸载时关闭窗口，移除独立的解压目录和自己创建的快捷方式。卸载不会回收云资源，也不会撤回已发送的请求。请妥善保存复核材料和提交记录，不要删除其他程序、OCI 账户配置或密钥。
 

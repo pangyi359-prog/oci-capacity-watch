@@ -16,6 +16,8 @@ goto done
 "%~1" -I -B -X utf8 tests\Provision.py || exit /b 1
 "%~1" -I -B -X utf8 tests\Diagnostics.py || exit /b 1
 "%~1" -I -B -X utf8 tests\Beta.py || exit /b 1
+"%~1" -I -B -X utf8 tests\HomeRegion.py || exit /b 1
+"%~1" -I -B -X utf8 tests\HomeRace.py || exit /b 1
 "%~1" -I -B -X utf8 tests\Setup.py || exit /b 1
 "%~1" -I -B -X utf8 tests\Forwarding.py || exit /b 1
 "%~1" -I -B -X utf8 tests\SlotRecovery.py "%FIX%" crash

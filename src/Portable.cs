@@ -102,9 +102,10 @@ namespace CapacityWatch {
                 using(var lease=Open(DirectoryName)) {
                     string dir=AppDomain.CurrentDomain.BaseDirectory;
                     using(var p=new Process()) {
-                        foreach(string name in new[]{"probe.py","diagnose.py","grant.py","readiness.py","one_shot.py","notify.py"}) {
+                        foreach(string name in new[]{"probe.py","diagnose.py","grant.py","readiness.py","one_shot.py",
+                            "notify.py","review.py","home_regions.tsv"}) {
                             string file=Path.Combine(dir,"bridge",name);
-                            byte[] expected=Sources.Resource(name);
+                            byte[] expected=Sources.Resource(name=="home_regions.tsv"?"home-regions":name);
                             if(!Util.LocalPath(file))return 11;
                             var f=lease.Hold(file);
                             if(f.Length!=expected.Length)return 11;

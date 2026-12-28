@@ -88,6 +88,7 @@ namespace CapacityWatch {
                 else if(args.Length==1 && args[0]=="--v5-tests")V5Checks();
                 else if(args.Length==1 && args[0]=="--bundle-checks"){BundleChecks();BetaBoardChecks();}
                 else if(args.Length==1 && args[0]=="--beta-checks"){BetaChecks();BetaBoardChecks();}
+                else if(args.Length==1 && args[0]=="--home-checks")HomeChecks();
                 else if(args.Length==2 && args[0]=="--check-local")SeeLocal(args[1]);
                 else if(args.Length==3 && args[0]=="--restart-fixture")RestartCase(args[1],args[2]);
                 else {
@@ -104,6 +105,7 @@ namespace CapacityWatch {
                     CompleteRunChecks();
                     V5Checks();
                     BetaChecks();
+                    HomeChecks();
                 }
                 Console.WriteLine(args.Length==0 ? "OK count="+passed.Count+" skipped=0":"OK "+args[0]+" completed");return 0;
             }catch(Exception e){

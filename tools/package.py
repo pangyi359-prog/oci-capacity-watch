@@ -14,12 +14,12 @@ import portable_files
 ALLOWED = (
     "README.md", "README.en.md", "LICENSE", "SECURITY.md", "CONTRIBUTING.md",
     "docs/QUICKSTART.md", "docs/RELEASE.md", "docs/RELEASE-CHECKLIST.md", "docs/guide.png",
-    "bridge/diagnose.py", "bridge/notify.py",
+    "bridge/diagnose.py", "bridge/notify.py", "bridge/home_regions.tsv",
     "docs/welcome.png", "docs/welcome.en.png", "docs/regions.png", "docs/trends.png",
     "docs/FORWARDING.md", "docs/PORTABLE.md", "docs/START-HERE.txt", "docs/THIRD-PARTY.md",
     "docs/REPORT.md", "docs/CONNECT.md", "docs/overview.png",
     "docs/INSPECT.md", "docs/inspector.png", "examples/watch.example.json", "examples/watch.example.jsonl",
-    "docs/AUTO.md", "docs/automatic.png", "examples/plan.example.json",
+    "docs/AUTO.md", "docs/HOME-REGIONS.md", "docs/automatic.png", "examples/plan.example.json",
     "examples/status.example.json", "bridge/probe.py", "bridge/requirements-win-py312.lock",
     "bridge/grant.py", "bridge/readiness.py", "bridge/one_shot.py", "bridge/review.py",
 )
@@ -46,7 +46,7 @@ def main():
     tree = git("rev-parse", "HEAD^{tree}")
     version_text = (ROOT / "src" / "App.cs").read_text(encoding="utf-8")
     version = re.search(r'AssemblyInformationalVersion\("(\d+\.\d+\.\d+-beta\.\d+)"\)', version_text).group(1)
-    if version != "0.5.0-beta.1" or 'AssemblyFileVersion("0.5.0.0")' not in version_text:
+    if version != "0.6.0-beta.1" or 'AssemblyFileVersion("0.6.0.0")' not in version_text:
         raise SystemExit("Unexpected beta identity.")
     edition = 'portable' if args.portable else 'viewer'
     base = "OCI-Capacity-Watch-" + version + "-windows-x64-" + edition + "-" + commit[:10]

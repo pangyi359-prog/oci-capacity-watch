@@ -2,7 +2,7 @@
 
 ## 给使用者
 
-[v0.5.0-beta.1](https://github.com/pangyi359-prog/oci-capacity-watch/releases/tag/v0.5.0-beta.1) 是未签名预发行，尚未完成全新 Windows 实机验收。请核对 `windows-x64-portable` ZIP 的外部 SHA-256。摘要不能验证发布者身份。仅在来源可信且安全策略允许时完整解压，运行 `CapacityWatch.exe`。遇到系统安全提示请停止。需要签名时请等待正式版。
+[v0.6.0-beta.1](https://github.com/pangyi359-prog/oci-capacity-watch/releases/tag/v0.6.0-beta.1) 是未签名预发行，尚未完成全新 Windows 实机验收。请核对 `windows-x64-portable` ZIP 的外部 SHA-256。摘要不能验证发布者身份。仅在来源可信且安全策略允许时完整解压，运行 `CapacityWatch.exe`。遇到系统安全提示请停止。需要签名时请等待正式版。
 
 演示和本地报告不需要 Python。内置查询组件使用操作系统里已有的 [Microsoft Visual C++ v14 x64 运行库](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist?view=msvc-170)。未随包提供独立 VC 运行库 DLL。错误码 14 时请先使用离线查看功能。如确需加载 SDK，请交由本机负责人从微软官方渠道确认运行条件。不要下载零散 DLL 或写入应用目录。
 
@@ -38,7 +38,7 @@ py -3.12 -I -B -S .\tools\package.py --portable $notices
 
 构建目录必须是新的，任何一步返回非零都应停止。`tools/package.py` 不带参数时只打包基础版。两种构建都要求干净的 Git 工作树，都产生**未签名 Beta 候选**。正式版另须签名与验收。打包器不会联网、签名或发布。
 
-运行时打包使用指定的 Windows CPython 生成可复核的字节码缓存，保留 SDK 的原始模块。标准库仅含应用所需的运行环境，不含 pip、安装器和 Tk 界面。`python312._pth` 固定导入路径，不加载用户 site。主程序比对已嵌入的清单根、完整文件集合及摘要，子进程退出前保留已验证文件的只读句柄。缺失、替换、额外文件和重解析点都会阻断使用。请保护应用目录，文件校验不防范具有同等写权限的恶意本地进程或管理员。
+运行时打包使用指定的 Windows CPython 生成可复核的字节码缓存，保留 SDK 的原始模块。标准库仅含应用所需的运行环境，不含 pip、安装器和 Tk 界面。`python312._pth` 固定导入路径，不加载用户 site。主程序自检还会核对区域表和离线复核脚本。程序比对已嵌入的清单根、完整文件集合及摘要，子进程退出前保留已验证文件的只读句柄。缺失、替换、额外文件和重解析点都会阻断使用。请保护应用目录，文件校验不防范具有同等写权限的恶意本地进程或管理员。
 
 ## 离线检查
 

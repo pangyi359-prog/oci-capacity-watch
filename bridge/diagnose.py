@@ -39,12 +39,11 @@ def require(valid, code="incomplete"):
 
 def validate(q):
     require(type(q) is dict and set(q) == {"version", "nonce", "region", "profile", "kind"}, "invalid")
-    require(type(q["version"]) is int and q["version"] == 1 and q["kind"] in ("domains", "osaka"), "invalid")
+    require(type(q["version"]) is int and q["version"] == 1 and q["kind"] in ("domains", "home"), "invalid")
     require(type(q["nonce"]) is str and re.fullmatch("[a-f0-9]{32}", q["nonce"]), "invalid")
     require(type(q["profile"]) is str and re.fullmatch("[a-zA-Z0-9_.-]{1,64}", q["profile"]), "configuration")
     require(type(q["region"]) is str and re.fullmatch("[a-z]{2}-[a-z0-9-]{2,30}-[1-9][0-9]?", q["region"]),
             "configuration")
-    require(q["kind"] == "domains" or q["region"] == grant.REGION, "scope")
 
 
 def guarded(client, host, paths):
@@ -57,9 +56,12 @@ def guarded(client, host, paths):
         url = urlsplit(request.url)
         require(request.method == "GET" and not request.body and url.scheme == "https"
                 and url.netloc == host and url.path in paths and not url.fragment
-                and kw.get("verify", True) and not kw.get("proxies"), "scope")
+                and kw.get("verify", True) is True and not kw.get("proxies") and not session.trust_env, "scope")
         kw["allow_redirects"] = False
-        return send(request, **kw)
+        result = send(request, **kw)
+        require(not 300 <= result.status_code < 400, "scope")
+        probe.check_wire(result, request.method, url.path)
+        return result
 
     session.send = only_get
     return client
@@ -124,7 +126,7 @@ def check(q, cfg, sdk):
         "limits": {f"/20190729/services/compute/limits/standard-a1-{key}-regional-count/resourceAvailability"
                    for key in ("memory", "core")}
     }
-    if q["kind"] == "osaka":
+    if q["kind"] == "home":
         path = "/20160918/tenancies/" + tenant
         paths["identity"].update((path, path + "/regionSubscriptions"))
 
@@ -137,25 +139,28 @@ def check(q, cfg, sdk):
     identity = make("identity", sdk.identity.IdentityClient)
     ads = readiness.pages(identity.list_availability_domains, tenant)
     names = [getattr(row, "name", None) for row in ads]
-    require(1 <= len(names) <= 16 and all(type(x) is str and len(x) <= 84 and
-            re.fullmatch("[A-Za-z0-9]+:" + re.escape(region.upper()) + "-AD-[1-9][0-9]?", x)
-            for x in names) and len(set(x.upper() for x in names)) == len(names))
+    require(1 <= len(names) <= 16 and all(probe.domain_matches(region, x, sdk) for x in names)
+            and len(set(x.upper() for x in names)) == len(names))
     require(all(getattr(row, "compartment_id", None) in (None, tenant) for row in ads), "scope")
     data = dict(domains=sorted(names), home="skip", subscription="skip", quota="skip", cores=-1, memory=-1)
     if q["kind"] == "domains":
         return data
+    data.update(home_region="", subscribed=[])
     step = "home"
     try:
-        info = readiness.checked(identity.get_tenancy(tenant))
-        require(info.id == tenant, "scope")
-        regions = readiness.pages(identity.list_region_subscriptions, tenant)
-        require(all(type(r.is_home_region) is bool for r in regions))
-        home = [r for r in regions if r.is_home_region]
-        require(len(home) == 1 and home[0].status == "READY" and home[0].region_name)
-        require((info.home_region_key == "KIX") == (home[0].region_name == region), "scope")
-        if home[0].region_name != region or len(ads) != 1:
+        home, ready = readiness.home_record(identity, tenant, sdk)
+        require(region in ready, "scope")
+        if home != region:
+            data.update(home_region=home, subscribed=ready)
             data[step] = "outside"
             return data
+        if home not in grant.REGIONS or grant.REGIONS[home][2] != "review":
+            data.update(home_region=home, subscribed=ready)
+            data[step] = "monitor"
+            return data
+        readiness.sdk_region(sdk, region)
+        readiness.all_domains(ads, tenant, region)
+        data.update(home_region=home, subscribed=ready)
         data[step] = "match"
         step = "subscription"
         try:
@@ -169,11 +174,12 @@ def check(q, cfg, sdk):
         limits = make("limits", sdk.limits.LimitsClient)
         rows = [readiness.checked(limits.get_resource_availability(
             "compute", "standard-a1-" + key + "-regional-count", tenant)) for key in ("core", "memory")]
-        require(all(type(n) is int and 0 <= n <= 2147483647 for row in rows for n in (row.used, row.available)))
+        for row in rows:
+            readiness.verify_limits(row)
         data.update(cores=rows[0].available, memory=rows[1].available,
                     quota="used" if any(row.used for row in rows) else "measured")
     except Exception as exc:
-        data[step] = error(exc)
+        data[step] = "scope" if isinstance(exc, grant.Hold) and str(exc) == "scope" else error(exc)
     return data
 
 
@@ -182,7 +188,7 @@ def execute(q):
     require(sys.version_info[:2] == (3, 12) and sys.maxsize > 2**32, "dependency")
     try:
         import oci, oci.config, oci.identity, oci.regions, oci.retry
-        if q["kind"] == "osaka":
+        if q["kind"] == "home":
             import oci.tenant_manager_control_plane, oci.limits
         require(oci.__version__ == probe.SDK_VERSION, "dependency")
     except ImportError:

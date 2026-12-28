@@ -66,9 +66,15 @@ class MultiRegion(unittest.TestCase):
         self.assertEqual(result.log,[("POST","computeCapacityReports")])
         self.assertEqual(result.launch,[])
         if region != "ap-osaka-1":
-            with self.assertRaisesRegex(grant.Hold,"scope"):
-                readiness.Cloud(oci,cfg)
-            with self.assertRaisesRegex(grant.Hold,"scope"):
+            # A real Osaka tenancy cannot acquire write rights by changing just the configured region.
+            with ExitStack() as stack:
+                result.install(stack)
+                cloud = readiness.Cloud(oci,cfg)
+                with self.assertRaisesRegex(grant.Hold,"scope"):
+                    readiness.require_home(cloud.identity,dict(q,tenancy=cfg["tenancy"]),oci)
+                self.assertEqual(result.launch,[])
+                self.assertEqual(result.log[1:],[("GET","tenancies"),("GET","regionSubscriptions")])
+            with self.assertRaisesRegex(grant.Hold,"network"):
                 grant.check_spec(dict(profile=q["profile"],region=region,domain=q["domain"],fd="",
                     tenancy=cfg["tenancy"],user=cfg["user"],image="",subnet="",nsg="",
                     public_ip=False,name="fixture",ssh_public_key=""))
@@ -117,10 +123,10 @@ class MultiRegion(unittest.TestCase):
 
     def test_read_client_enforces_origin_and_tls(self):
         seen=[]
-        ses=NS(send=lambda req,**kw:seen.append((req,kw)) or NS(status_code=200))
+        ses=NS(send=lambda req,**kw:seen.append((req,kw)) or NS(status_code=200,content=b"[]"))
         host="test.invalid"
         probe.direct(NS(base_client=NS(session=ses)),host)
-        valid=NS(url="https://test.invalid/report",method="GET",body=None)
+        valid=NS(url="https://test.invalid/20160918/availabilityDomains",method="GET",body=None)
         for u,m,body,kw in [("http://test.invalid/report","GET",None,{}),
                             ("https://second.invalid/report","GET",None,{}),
                             (valid.url,"POST",None,{}),(valid.url,"GET",b"data",{}),

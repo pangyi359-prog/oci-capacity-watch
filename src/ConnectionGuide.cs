@@ -26,7 +26,7 @@ namespace CapacityWatch {
         }
         void SetupDiscovery() {
             Ui<Button>("ReadDomains").Click+=async delegate {await ReadAccount(false);};
-            Ui<Button>("OsakaCheck").Click+=async delegate {await ReadAccount(true);};
+            Ui<Button>("HomeCheck").Click+=async delegate {await ReadAccount(true);};
             Ui<Button>("FindPython").Click+=delegate {
                 if(discoveryStop!=null || testing)return;
                 string exe=Directory.Exists(Portable.DirectoryName)?Portable.Interpreter:
@@ -66,7 +66,8 @@ namespace CapacityWatch {
             foreach(string key in new[]{"HomeEvidence","PlanEvidence","LimitsEvidence"})Set(key,"");
             Set("DiscoveryTitle",L.T("连接助手"));
             Set("DiscoveryMeta",L.T("按需读取  ·  不创建资源"));
-            Set("DiscoveryText",L.T("只想监控可点「读取可用域」。大阪初查还会读主区域、订阅及已用和剩余配额。两项均可跳过。"));
+            Set("DiscoveryText",L.S("只监控可点「读取可用域」。主区域初查会显示已订阅区域；匹配时再读订阅及已用和剩余配额。两项均可跳过。",
+                "Use Read ADs for monitoring. Check home shows subscribed regions and checks the plan and quotas when eligible. Both are optional."));
         }
         bool SameAccount(Settings c) {
             return page==3 && editMode==2 && c!=null && Input("PyInput")==c.Python &&
@@ -87,12 +88,12 @@ namespace CapacityWatch {
             bool ready=!BusyAction && !Run.Watching && !Run.Pending && !gate.Enabled && editMode==2;
             Ui<StackPanel>("AccountFields").IsEnabled=!busy;
             Ui<System.Windows.Controls.Primitives.UniformGrid>("ModeButtons").IsEnabled=!busy;
-            foreach(string key in new[]{"ReadDomains","OsakaCheck"})
+            foreach(string key in new[]{"ReadDomains","HomeCheck"})
                 Ui<Button>(key).Visibility=busy?Visibility.Collapsed:Visibility.Visible;
             Ui<Button>("StopRead").Visibility=busy?Visibility.Visible:Visibility.Collapsed;
             Ui<Button>("ReadDomains").IsEnabled=ready;
-            Ui<Button>("OsakaCheck").IsEnabled=ready && Input("RegionInput")==Discovery.Osaka;
-            Ui<Button>("OsakaCheck").ToolTip=L.T("仅支持大阪主区域的 A1 条件初查");
+            Ui<Button>("HomeCheck").IsEnabled=ready && Util.Region(Input("RegionInput"));
+            Ui<Button>("HomeCheck").ToolTip=L.S("读取租户主区域及订阅，不会创建实例","Read home and subscriptions. No instance is created.");
             Ui<Button>("UseDomain").IsEnabled=CurrentDiscovery() && Ui<ComboBox>("FoundDomains").SelectedIndex>=0;
             Ui<Button>("CancelSettings").IsEnabled=!busy;
             if(!busy && found==null && editMode==2)
@@ -122,7 +123,9 @@ namespace CapacityWatch {
                 L.T("这项检查不会启动监控或授权创建。")));
             Ui<DockPanel>("DomainPick").Visibility=Visibility.Visible;
             if(result.Home!="skip") {
-                Evidence("HomeEvidence",Discovery.Reason(result.Home),result.Home=="match");
+                string actual=String.IsNullOrEmpty(result.HomeRegion)?"":result.HomeRegion+"  ·  ";
+                string regions=result.Subscribed.Length==0?"":"\n"+L.S("已订阅  ","Subscribed  ")+String.Join("  ·  ",result.Subscribed);
+                Evidence("HomeEvidence",actual+Discovery.Reason(result.Home)+regions,result.Home=="match");
                 Evidence("PlanEvidence",Discovery.Reason(result.Billing),result.Billing=="fields");
                 Evidence("LimitsEvidence",result.QuotaLabel(),result.Quota=="measured" && result.Cores>=1 && result.Memory>=6);
                 Ui<Grid>("EvidenceGrid").Visibility=Visibility.Visible;
@@ -149,7 +152,7 @@ namespace CapacityWatch {
             if(closing || BusyAction || gate.Enabled || Run.Watching || Run.Pending || !SameAccount(c))return;
             discoveryStop=new CancellationTokenSource();
             var token=discoveryStop.Token;
-            Set("DiscoveryTitle",extended?L.T("读取大阪账户条件…"):L.T("读取可用域…"));
+            Set("DiscoveryTitle",extended?L.S("正在核对主区域…","Checking home region…"):L.T("读取可用域…"));
             Set("DiscoveryMeta",L.T("本次只读  ·  最长约 90 秒"));Set("DiscoveryText",purpose);
             Draw();
             Discovery result;
