@@ -73,7 +73,7 @@ namespace CapacityWatch {
             stage.Children.Add(new Viewbox{Child=sky,Height=173,HorizontalAlignment=HorizontalAlignment.Right,
                 VerticalAlignment=VerticalAlignment.Bottom,IsHitTestVisible=false});
             var copy=new StackPanel{Margin=new Thickness(24,21,16,18),MaxWidth=396,HorizontalAlignment=HorizontalAlignment.Left};
-            copy.Children.Add(Badge(L.S("欢迎使用  /  0.5","WELCOME  /  0.5"),"#214FA7","#CBE3FF"));
+            copy.Children.Add(Badge(L.S("0.5.0-beta.1  /  未签名","0.5.0-beta.1  /  UNSIGNED"),"#214FA7","#CBE3FF"));
             var title=T(L.S("从哪里开始监控？","Where would you like to start?"),L.English?24:27,"#FFFFFF",true);
             title.Margin=new Thickness(0,11,0,6);copy.Children.Add(title);
             var note=T(L.S("随时切换数据来源。默认关闭自动创建。\n只有你明确确认后，应用才会连接 OCI。",
@@ -131,6 +131,7 @@ namespace CapacityWatch {
         string CheckHelp(bool supplied) {
             if(inspecting)return L.S("首次启动可能稍慢。仍可体验演示或读取本地报告。","First launch can take a moment. Demo and local reports remain available.");
             if(checkResult==0)return L.S("文件与 SDK 加载正常。未读取账号，未检查权限或真实库存。","SDK loads locally. Credentials, account permissions and live capacity are untested.");
+            if(checkResult==14)return L.S("缺少系统组件 Visual C++ v14 x64。演示和本地报告仍可使用。请查看 START-HERE.txt。","Visual C++ v14 x64 is missing. Demo and local reports still work. See START-HERE.txt.");
             if(checkResult==13)return L.S("本地组件启动超时。请稍后重试，或将完整程序包解压至本机短路径。","Startup timed out. Retry or extract the complete ZIP to a short local path.");
             if(checkResult==11 || checkResult==12)return L.S("请重新解压整个原始 ZIP 至一个空的短路径目录，不要混入其他文件。错误码 ","Extract the original ZIP into an empty folder with a short path. Code ")+checkResult;
             if(!supplied || checkResult==10)return L.S("可直接使用演示和本地报告。若需内置 OCI 组件，请完整解压便携版。","Demo and local reports work now. Extract the full portable ZIP for bundled OCI support.");

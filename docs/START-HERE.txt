@@ -1,10 +1,11 @@
-OCI Capacity Watch   /   快速开始   /   Quick start
+OCI Capacity Watch 0.5.0-beta.1   /   快速开始   /   Quick start
 
 Windows x64 · .NET Framework 4.8
 
 先确认你拿到的版本
-查看 BUILD.txt。unsigned local candidate 为未签名的本地测试包。
-只使用来自可信渠道、摘要与发布者信息相符的包。请遵守 Windows 安全提示。
+本包是未签名的 Beta 测试版，尚未在全新 Windows 上验收。
+核对 BUILD.txt 的版本号和发布页上的 ZIP SHA-256。摘要不能验证发布者身份。
+只在可信来源且系统允许时试用。若系统阻止，请停止，不要关闭防护。
 
 1   完整解压 ZIP 到本机新目录。不要在压缩包内双击或单独复制 EXE。
 2   双击 CapacityWatch.exe。无需管理员权限。左下角可切换语言。
@@ -18,13 +19,19 @@ Windows x64 · .NET Framework 4.8
 外部提醒与自动创建默认关闭。库存和限额均不能证明免费。
 应用打开时才监控。关闭程序即停止，已发送的请求无法撤回。
 
-自检失败请重新完整解压到本机短路径。保留原有历史和 once 记录。
+错误码 14 表示系统缺少 Visual C++ v14 x64，仍可使用演示及本地报告。
+必要时请由本机负责人通过 Microsoft 官方渠道核对运行库，不要下载单独 DLL。
+https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist?view=msvc-170
+其他自检失败请尝试完整解压到本机短路径。保留原有历史和 once 记录。
 查看 docs\QUICKSTART.md 和 docs\CONNECT.md 获取更多说明。
 
 English
 
-Check BUILD.txt and the independently published hash and publisher information.
-An unsigned local candidate is for authorized review only. Respect Windows security warnings.
+Unsigned beta. A fresh Windows installation has not been tested.
+Check BUILD.txt and the ZIP SHA-256 on the project release page. Hashes do not authenticate
+the publisher. Stop if blocked. Do not disable Windows or organizational protections.
+The bundled SDK needs Visual C++ v14 x64 on this machine. Code 14 means system components
+are missing. Demo and local reports still work. See the Microsoft link above.
 Extract the whole ZIP to a new local folder and open CapacityWatch.exe as a standard user.
 Click English at the lower left. Try Open demo, then change the scenario.
 A local report reads a compatible status.json without contacting OCI.
@@ -34,3 +41,4 @@ If the package check fails, unpack again to a short, empty local path.
 Keep your local history and once records. Never share your keys, config or private logs.
 Forwarding and auto-create start off. Capacity does not establish free eligibility.
 Closing stops checks. Previously sent requests cannot be recalled. See README.en.md.
+Third-party notices and source instructions are in docs/THIRD-PARTY.md.

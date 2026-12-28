@@ -5,7 +5,7 @@ import re
 import time
 
 from grant import Hold, require, REGION, SHAPE, UTC
-from probe import request_id
+from probe import direct, request_id
 
 
 def checked(response):
@@ -143,12 +143,22 @@ def readiness(clients, spec, expires, sdk, need_ram):
 
 class Cloud:
     def __init__(self, sdk, cfg):
+        require(cfg["region"] == REGION, "scope")
         options = dict(timeout=(5, 12), retry_strategy=sdk.retry.NoneRetryStrategy())
-        self.compute = sdk.core.ComputeClient(cfg, **options)
-        self.network = sdk.core.VirtualNetworkClient(cfg, **options)
-        self.block = sdk.core.BlockstorageClient(cfg, **options)
-        self.identity = sdk.identity.IdentityClient(cfg, **options)
-        self.usage = sdk.usage_api.UsageapiClient(cfg, **options)
-        self.limits = sdk.limits.LimitsClient(cfg, **options)
-        self.work = sdk.work_requests.WorkRequestClient(cfg, **options)
-        self.subscriptions = sdk.tenant_manager_control_plane.SubscriptionClient(cfg, **options)
+
+        def client(constructor, service="iaas", post_path=None):
+            suffix = ".oraclecloud.com" if service == "iaas" else ".oci.oraclecloud.com"
+            host = service + "." + REGION + suffix
+            instance = constructor(cfg, service_endpoint="https://"+host, **options)
+            return direct(instance, host, post_path=post_path)
+
+        self.compute = client(sdk.core.ComputeClient)
+        self.network = client(sdk.core.VirtualNetworkClient)
+        self.block = client(sdk.core.BlockstorageClient)
+        self.identity = client(sdk.identity.IdentityClient, "identity")
+        self.usage = client(sdk.usage_api.UsageapiClient, "usageapi", "/20200107/usage")
+        self.limits = client(sdk.limits.LimitsClient, "limits")
+        self.work = client(sdk.work_requests.WorkRequestClient)
+        self.subscriptions = client(sdk.tenant_manager_control_plane.SubscriptionClient, "organizations")
+        # Only construct a write session after the durable one-shot reservation.
+        self.launch_client = lambda: client(sdk.core.ComputeClient, post_path="/20160918/instances")

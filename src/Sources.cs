@@ -48,7 +48,10 @@ namespace CapacityWatch {
             foreach(string key in new[]{"SystemRoot","WINDIR","TEMP","TMP","USERPROFILE","LOCALAPPDATA","APPDATA","PROGRAMDATA","PROGRAMFILES"})
                 if(Environment.GetEnvironmentVariable(key)!=null)info.EnvironmentVariables[key]=Environment.GetEnvironmentVariable(key);
             info.EnvironmentVariables["PATH"]=Environment.SystemDirectory;
-            if(Portable.Matches(c.Python))info.WorkingDirectory=Portable.DirectoryName;
+            if(Portable.Matches(c.Python)) {
+                if(!Portable.HasSystemRuntime(Environment.SystemDirectory))throw new InvalidDataException();
+                info.WorkingDirectory=Portable.DirectoryName;
+            }
             info.EnvironmentVariables["LOCALAPPDATA"]=Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
             info.EnvironmentVariables["OCI_HEADER_PARSING_ERROR_MAX_RETRIES"]="0";
             return info;

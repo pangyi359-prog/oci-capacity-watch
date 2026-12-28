@@ -6,10 +6,14 @@ import json
 import os
 from pathlib import Path
 import re
+import socket
 import sys
+from urllib.parse import urlsplit
 
 SDK_VERSION = "2.195.1"
+socket.has_ipv6 = False  # Do not probe a loopback listener on SDK import.
 os.environ["OCI_PYTHON_SDK_NO_SERVICE_IMPORTS"] = "1"
+os.environ["OCI_HEADER_PARSING_ERROR_MAX_RETRIES"] = "0"
 
 
 class Reject(Exception):
@@ -93,13 +97,40 @@ def project(q, cfg, response):
                 capacity=dict(generated_at=report_time.isoformat(), request_id=ident, rows=table))
 
 
+def direct(client, host, *, post_path=None):
+    """One regional HTTPS origin. GET only unless one specific POST path is selected."""
+    session = client.base_client.session
+    session.trust_env = False
+    session.proxies = {}
+    session.verify = True
+    transport = session.send
+
+    def send(request, **options):
+        uri = urlsplit(request.url)
+        require(uri.scheme == "https" and uri.netloc == host and not uri.fragment
+                and session.trust_env is False and not session.proxies and not options.get("proxies")
+                and session.verify is True and options.get("verify", True) is True, "scope")
+        if post_path is None:
+            require(request.method == "GET" and not request.body, "scope")
+        else:
+            require(request.method == "POST" and uri.path == post_path, "scope")
+        options["allow_redirects"] = False
+        response = transport(request, **options)
+        require(not 300 <= response.status_code < 400, "scope")
+        return response
+
+    session.send = send
+    return client
+
+
 def report(q, cfg, sdk):
     require(sdk.regions.REGION_REALMS.get(q["region"]) == "oc1", "configuration")
     require(cfg.get("region") == q["region"], "scope")
     no_retry = sdk.retry.NoneRetryStrategy()
     # Endpoint selection is tied to a registered commercial region, never a URL from user data.
-    endpoint = "https://iaas." + q["region"] + ".oraclecloud.com"
-    client = sdk.core.ComputeClient(cfg, timeout=(5, 15), retry_strategy=no_retry, service_endpoint=endpoint)
+    host = "iaas." + q["region"] + ".oraclecloud.com"
+    client = sdk.core.ComputeClient(cfg, timeout=(5, 15), retry_strategy=no_retry, service_endpoint="https://"+host)
+    direct(client, host, post_path="/20160918/computeCapacityReports")
     m = sdk.core.models
     shapes = [
         m.CreateCapacityReportShapeAvailabilityDetails(

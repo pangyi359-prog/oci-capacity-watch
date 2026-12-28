@@ -4,14 +4,22 @@
 
 A bilingual Windows x64 desktop monitor for two OCI Flex shapes. Compare up to four sources, see when a check is inconclusive and receive alerts when capacity changes. Works with .NET Framework 4.8.
 
+**[v0.5.0-beta.1 for Windows](https://github.com/pangyi359-prog/oci-capacity-watch/releases/tag/v0.5.0-beta.1) · Unsigned preview · No clean Windows validation yet.** Start in the offline demo. Stop if Windows or your organization blocks the app. Keep security protections enabled. Wait for a signed release if required.
+
 ![First launch of the portable edition](docs/welcome.en.png)
 
 ## Start in the demo
 
-1. Look for a signed **windows-x64-portable** ZIP in [GitHub Releases](https://github.com/pangyi359-prog/oci-capacity-watch/releases). If there is no such asset for this version, wait for verification or build from source. A source archive requires compilation.
-2. Verify the published digest and publisher. Extract the whole ZIP to a new local folder and double-click **CapacityWatch.exe**. Leave `bridge` and `ocw-runtime` in place. The portable build includes CPython 3.12 and the OCI SDK.
+1. Open [the beta release](https://github.com/pangyi359-prog/oci-capacity-watch/releases/tag/v0.5.0-beta.1) and choose the **windows-x64-portable** ZIP under Assets. The source archives require compilation. The bundled SDK needs [Microsoft Visual C++ v14 x64](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist?view=msvc-170) on your system. The app installs nothing.
+2. Compare the release SHA-256 and confirm that you trust the download. A hash does not establish publisher identity. If unsigned software is permitted, extract the whole ZIP to a new local folder and double-click **CapacityWatch.exe**. Leave `bridge` and `ocw-runtime` in place. The portable build includes CPython 3.12 and the OCI SDK.
 3. Click **English** in the lower left if needed. Choose **Open demo**. Select **Both empty**, then **Primary ready** to see an in-app alert. The demo uses no account, network or desktop notifications.
 4. Use **Quick start → Check package** for an offline SDK test. To monitor, save a source in **Connection**, then use **Check now** or **Start watch**. Pause or close the window to stop. No service, sign-in task or silent restart is installed.
+
+## Monitoring outside Osaka
+
+For Tokyo (`ap-tokyo-1`), Singapore (`ap-singapore-1`) or Seoul (`ap-seoul-1`), select an authorized profile matching your subscribed region. In Connection, list and apply the availability domain returned for your own tenancy. Save and add that source to Regions. Repeat for up to four sources. The app accepts registered OC1 commercial regions with supported domain formats.
+
+Desktop alerts are available per source. The comparison board never creates instances. Optional one-shot provisioning requires Osaka as the home region and the specified A1 plan. [Always Free Compute](https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm) requires the home region. Availability does not establish eligibility or cost.
 
 ## Use existing reports
 
@@ -55,4 +63,4 @@ Use a local Windows x64 checkout with .NET Framework 4.8. The basic viewer build
 
 Use a fresh folder for each new version. The same Windows user shares the `v2` preferences, history and single-window lock across 0.2–0.5. Back up preferences before changing versions. Preserve submission records separately. Closing the app cannot recall an accepted request or remove resources.
 
-[Security and privacy](SECURITY.md) · [Contributing](CONTRIBUTING.md) · [MIT license](LICENSE). Third-party components retain individual licenses. Community project, unaffiliated with Oracle.
+[Security and privacy](SECURITY.md) · [Contributing](CONTRIBUTING.md) · [MIT license](LICENSE). [Third-party components and corresponding sources](docs/THIRD-PARTY.md) retain individual licenses. Community project, unaffiliated with Oracle.

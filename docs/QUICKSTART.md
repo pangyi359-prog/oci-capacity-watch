@@ -1,13 +1,15 @@
 # 第一次使用 OCI Capacity Watch
 
-普通使用只需要 Windows x64、.NET Framework 4.8 和完整便携包。英文说明见 [English](../README.en.md)。
+**v0.5.0-beta.1 未签名，尚未完成全新 Windows 验收。** 请先使用离线演示。被系统或组织策略阻止时请停止，切勿降低防护。
+
+演示和本机报告需要 Windows x64 和 .NET Framework 4.8。内置 SDK 还需系统已有 [Microsoft Visual C++ v14 x64](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist?view=msvc-170)。英文说明见 [English](../README.en.md)。
 
 ## 打开程序
 
-1. 在 [Releases](https://github.com/pangyi359-prog/oci-capacity-watch/releases) 查找经过验收的 `windows-x64-portable` 压缩包。如果还没有该附件，请等待发布。开发者可以自行[从源码构建](PORTABLE.md)。
-2. 核对发布者和压缩包 SHA-256。右键选择「全部解压」，选一个新建的本机短路径。**不要在 ZIP 里直接双击，也不要只复制 EXE**。遵守 Windows 或组织的安全提示。
+1. 打开 [Beta 预发行页](https://github.com/pangyi359-prog/oci-capacity-watch/releases/tag/v0.5.0-beta.1)，在 Assets 中下载文件名含 `windows-x64-portable` 的 ZIP。开发者可以自行[从源码构建](PORTABLE.md)。
+2. 确认来源可信、允许使用未签名软件，并比对压缩包 SHA-256。哈希不能验证发布者身份。右键选择「全部解压」，选一个新建的本机短路径。**不要在 ZIP 里直接双击，也不要只复制 EXE**。遵守 Windows 或组织的安全提示。
 3. 打开解压目录中的 **CapacityWatch.exe**。左下角切换中英文，点「快速开始」可回到初始页。第一次先选「打开演示」，试试不同的库存状态。
-4. 在「离线自检」确认随包文件和 SDK 可以加载。自检不读取 OCI 账号。若没有内置环境，检查下载的是否为完整便携版。
+4. 在「离线自检」确认随包文件和 SDK 可以加载。错误码 14 表示缺少系统运行库，仍可使用演示和本地报告。请勿从第三方网站下载单个 DLL。自检不读取 OCI 账号。若没有内置环境，检查下载的是否为完整便携版。
 
 ![首次启动](welcome.png)
 

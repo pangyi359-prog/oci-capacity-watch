@@ -1,4 +1,4 @@
-"""Build unsigned, local review archives from a clean Windows checkout."""
+"""Build unsigned beta archives for review from a clean Windows checkout."""
 import argparse
 import hashlib
 import io
@@ -16,7 +16,7 @@ ALLOWED = (
     "docs/QUICKSTART.md", "docs/RELEASE.md", "docs/RELEASE-CHECKLIST.md", "docs/guide.png",
     "bridge/diagnose.py", "bridge/notify.py",
     "docs/welcome.png", "docs/welcome.en.png", "docs/regions.png", "docs/trends.png",
-    "docs/FORWARDING.md", "docs/PORTABLE.md", "docs/START-HERE.txt",
+    "docs/FORWARDING.md", "docs/PORTABLE.md", "docs/START-HERE.txt", "docs/THIRD-PARTY.md",
     "docs/REPORT.md", "docs/CONNECT.md", "docs/overview.png",
     "docs/INSPECT.md", "docs/inspector.png", "examples/watch.example.json", "examples/watch.example.jsonl",
     "docs/AUTO.md", "docs/automatic.png", "examples/plan.example.json",
@@ -37,7 +37,7 @@ def ensure_clean():
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--portable', type=Path, metavar='NOTICES',
-                        help='include verified build/ocw-runtime and the pinned notices in this folder')
+                        help='include verified build/ocw-runtime, pinned notices and two source archives from this folder')
     args = parser.parse_args()
     if sys.version_info[:2] != (3, 12) or sys.platform != 'win32':
         raise SystemExit('Use CPython 3.12 on Windows.')
@@ -45,7 +45,9 @@ def main():
     commit = git("rev-parse", "HEAD")
     tree = git("rev-parse", "HEAD^{tree}")
     version_text = (ROOT / "src" / "App.cs").read_text(encoding="utf-8")
-    version = re.search(r'AssemblyVersion\("(\d+\.\d+\.\d+)\.0"\)', version_text).group(1)
+    version = re.search(r'AssemblyInformationalVersion\("(\d+\.\d+\.\d+-beta\.\d+)"\)', version_text).group(1)
+    if version != "0.5.0-beta.1" or 'AssemblyFileVersion("0.5.0.0")' not in version_text:
+        raise SystemExit("Unexpected beta identity.")
     edition = 'portable' if args.portable else 'viewer'
     base = "OCI-Capacity-Watch-" + version + "-windows-x64-" + edition + "-" + commit[:10]
     dest = ROOT / "dist" / (base + ".zip")
@@ -73,7 +75,9 @@ def main():
         files["setup-sdk.cmd"] = files["setup-sdk.cmd"].replace(b"\r\n", b"\n").replace(b"\n", b"\r\n")
     files["CapacityWatch.exe"] = (ROOT / "build" / "CapacityWatch.exe").read_bytes()
     files["BUILD.txt"] = (f"Version {version}\nCommit {commit}\nTree {tree}\nPlatform windows-x64\n"
-                          f"Edition {edition}\nStage unsigned local candidate\n").encode("ascii")
+                          f"Edition {edition}\nStage unsigned beta\n"
+                          "Authenticode NOT_SIGNED\nClean Windows NOT_TESTED\n"
+                          "For evaluation only. Respect Windows warnings.\n").encode("ascii")
     manifest = "".join(f"{hashlib.sha256(files[name]).hexdigest()}  {name}\n" for name in sorted(files))
     files["SHA256SUMS.txt"] = manifest.encode("utf-8")
     dest.parent.mkdir(exist_ok=True)

@@ -109,7 +109,8 @@ def guarded_send(client, sdk, body, token, final_check):
         nonlocal sent
         require(not sent, "held")
         require(request.method == "POST" and request.url == "https://iaas.ap-osaka-1.oraclecloud.com/20160918/instances"
-                and request.headers.get("opc-retry-token") == token and not kwargs.get("proxies"), "scope")
+                and request.headers.get("opc-retry-token") == token and not kwargs.get("proxies")
+                and kwargs.get("verify", True) is True, "scope")
         actual = json.loads(request.body, object_pairs_hook=grant.unique)
         require(canonical(actual) == canonical(expected) and actual.get("capacityReservationId") == "", "scope")
         kwargs["allow_redirects"] = False
@@ -211,7 +212,10 @@ def dispatch(q, sdk, cfg, slot, authorize, *, client_factory=None, send=None):
     final_check()
     slot.reserve(marker)
     try:
-        receipt = (send or guarded_send)(clients.compute, sdk, body, token, final_check)
+        if send is None:
+            receipt = guarded_send(clients.launch_client(), sdk, body, token, final_check)
+        else:
+            receipt = send(clients.compute, sdk, body, token, final_check)
         identity, request = verified_receipt(receipt, spec, claim, ram, q["trigger"], req_hash)
         slot.acknowledge(dict(version=1, marker=digest(canonical(marker)), state="accepted", at=int(time.time()),
                               instance=identity, request=request))

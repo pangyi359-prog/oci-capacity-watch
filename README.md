@@ -4,9 +4,13 @@
 
 Windows 桌面应用，帮你查看 Oracle Cloud 两档 Flex 规格的库存、对比多个区域、辨别查询失败和真实缺货。已有监控程序时也可以只读本地报告。
 
-**Windows x64 · .NET Framework 4.8 · 中文 / English · MIT · v0.5.0**
+**Windows x64 · .NET Framework 4.8 · 中文 / English · MIT · v0.5.0-beta.1**
 
-从 [GitHub Releases](https://github.com/pangyi359-prog/oci-capacity-watch/releases) 查找名称包含 **windows-x64-portable** 的已签名 ZIP。若该版本没有发布附件，请等待验收或按下文从源码构建。GitHub 的 Source code 压缩包需要自行编译。
+[下载 Windows 测试版](https://github.com/pangyi359-prog/oci-capacity-watch/releases/tag/v0.5.0-beta.1)，在 Assets 选择文件名含 **windows-x64-portable** 的 ZIP。Source code 需要自行编译。
+
+> **未签名的 Beta，尚未在全新 Windows 上验收。** 建议先试离线演示。ZIP 摘要只能核对内容，不能证明发布者身份。遇到 Windows 或单位拦截请停止，不要关闭防护。需要可信签名时请等待正式版。
+
+双击程序即可看演示和本地报告。内置查询组件还需系统已有 [Microsoft Visual C++ v14 x64](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist?view=msvc-170)。程序不代装任何组件。
 
 ![便携版快速开始，未连接任何账户](docs/welcome.png)
 
@@ -22,7 +26,7 @@ Windows 桌面应用，帮你查看 Oracle Cloud 两档 Flex 规格的库存、�
 
 ## 打开使用
 
-1. 对照发布说明核验 ZIP 摘要和发布者，完整解压到本机新目录，双击 **CapacityWatch.exe**。保持 `bridge` 和 `ocw-runtime` 文件夹原样。无需管理员权限、安装 Python 或修改 PATH。
+1. 核对本仓库的版本和发布页 SHA-256。只在信任来源且允许试用未签名软件时，完整解压到本机新目录，双击 **CapacityWatch.exe**。保持 `bridge` 和 `ocw-runtime` 文件夹原样。无需管理员权限、安装 Python 或修改 PATH。
 2. 选择「打开演示」，切换到「两档暂无库存」，再切到「首选有货」。演示只显示应用内提醒。在左下角可切换语言、返回快速开始或运行离线自检。
 3. 选择[本地报告](docs/REPORT.md)或[设置连接](docs/CONNECT.md)。真实查询需要自己的 OCI API 配置和相应读取权限。保存后选择「立即检查」或「开始监控」，核对确认框后再联网。
 4. 保持窗口打开或最小化。暂停或关闭即停止查询，没有驻留服务。「立即检查」在监控时禁用，暂停后可手动查询。暂停会解除外部转发和创建授权。已生成提醒可在「库存提醒」查看，Windows 可能受通知设置影响。重新打开不会自动联网。
@@ -58,6 +62,12 @@ Windows 桌面应用，帮你查看 Oracle Cloud 两档 Flex 规格的库存、�
 - **读取可用域** 只获取指定区域的列表。选择后需点「填入可用域」并保存。也可直接手填。
 - **大阪条件初查** 另读主区域、订阅和 A1 区域配额中的已用量与剩余量，不查月度计费用量。配额足够时也可能缺货、订阅证据不足或需要付费。结果展示 5 分钟，切换配置即清空。
 - 两项均需单独确认。不会启动轮询、核价、请求实例或代替后续授权。具体接口、故障说明及手工方法见[连接指南](docs/CONNECT.md)。
+
+## 大阪以外也可以查吗
+
+可以。例如东京 `ap-tokyo-1`、新加坡 `ap-singapore-1`、首尔 `ap-seoul-1`。先确认账户已订阅该区域、配置与权限匹配，再在「连接设置」选择 OCI 直连，填写该区域的配置名和区域标识，点「读取可用域」并选择、填入、保存。回到「多区域看板」添加这个来源。每换一个区域，重复上述步骤。请使用本租户返回的可用域，不要照抄示例。
+
+只支持 SDK 已登记且域名格式兼容的 OC1 商业区域。每个已启用提醒的来源可发出本机提示。看板不会自动提交实例。一次性自动创建仅限大阪为主区域的 A1 方案，默认关闭。[Oracle Always Free 计算资源](https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm)受主区域和资格限制。其他区域有货不代表可免费创建。
 
 ## 看不同区域和变化趋势
 
@@ -118,4 +128,4 @@ $python = Join-Path $env:LOCALAPPDATA 'OCI Capacity Watch\sdk-0.3.0\Scripts\pyth
 - [安全与隐私](SECURITY.md) · [贡献约定](CONTRIBUTING.md) · [许可](LICENSE)
 - [Oracle 容量报告](https://docs.oracle.com/en-us/iaas/tools/python/latest/api/core/models/oci.core.models.ComputeCapacityReport.html) · [Oracle 账户免费范围](https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm)
 
-应用代码和自绘图形采用 MIT 许可。完整便携版中的 Python、OCI SDK 及其他组件各自保留上游许可，详见包内 `licenses` 和 `ocw-runtime/LICENSE.txt`。本项目由社区独立维护。
+应用代码和自绘图形采用 MIT 许可。完整便携版中的 Python、OCI SDK 及其他组件各自保留上游许可，详见包内 `licenses` 和 `ocw-runtime/LICENSE.txt`。[第三方组件与对应源码](docs/THIRD-PARTY.md)。本项目由社区独立维护。

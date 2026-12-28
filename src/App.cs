@@ -15,6 +15,7 @@ using Forms=System.Windows.Forms;
 [assembly:AssemblyCopyright("OCI Capacity Watch contributors")]
 [assembly:AssemblyVersion("0.5.0.0")]
 [assembly:AssemblyFileVersion("0.5.0.0")]
+[assembly:AssemblyInformationalVersion("0.5.0-beta.1")]
 
 namespace CapacityWatch {
     internal static class Program {

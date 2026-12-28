@@ -17,8 +17,9 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[1]
 PYTHON = 'cpython-3.12.16+20261215-x86_64-pc-windows-msvc-install_only_stripped.tar.gz'
 PYTHON_HASH = '51ce1061f62891598a63d3adefd55d4e6381ac82f2d2dbc7fe352511789831da'
-FILES = {'python.exe', 'python3.dll', 'python312.dll', 'LICENSE.txt',
-         'vcruntime140.dll', 'vcruntime140_1.dll'}
+# Windows supplies the VC runtime via Microsoft's supported x64 installation.
+# Do not redistribute the standalone Visual C++ runtime DLLs.
+FILES = {'python.exe', 'python3.dll', 'python312.dll', 'LICENSE.txt'}
 PATHS = b'python312.zip\r\n.\r\nDLLs\r\nLib\r\npackages.zip\r\nsdk.zip\r\n'
 
 

@@ -384,7 +384,7 @@ OCI 直连	OCI
 07   核对原有程序的巡检	07   Inspect an existing monitor
 本地报告模式下进入「巡检记录」，选择「核对上游日志」并打开与状态文件配套的 JSONL。新窗口单独统计巡检、有效报告和登记创建尝试次数，不接管原有程序。	For a local source, select Inspect log in History and open the matching JSONL. Separate counts show checks, valid reports and recorded launch attempts. The original monitor stays independent.
 关于此应用	About
-OCI Capacity Watch  ·  v0.5.0    非 Oracle 官方产品。没有费用担保或后台服务。开源许可证见分发包根目录 LICENSE。	OCI Capacity Watch  ·  v0.5.0    Community software. No billing guarantee or background service. See LICENSE.
+OCI Capacity Watch  ·  v0.5.0-beta.1    未签名测试版。非 Oracle 官方产品。没有费用担保或后台服务。开源许可证见分发包根目录 LICENSE。	OCI Capacity Watch  ·  v0.5.0-beta.1    Unsigned community beta. No billing guarantee or background service. See LICENSE.
 提醒设置	Alert settings
 演示记录仅在内存中显示，不投递到 Windows。	Demo alerts stay in memory with no desktop delivery.
 同一库存状态只提醒一次。记录表示应用已生成提醒，不表示系统一定显示了横幅。窗口关闭后不再监控。	An alert records an availability change. Windows can hide banners. Closing the window stops monitoring.

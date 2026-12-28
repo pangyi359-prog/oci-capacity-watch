@@ -9,13 +9,18 @@ using System.Threading.Tasks;
 
 namespace CapacityWatch {
     // Executable -> embedded catalog digest -> exact set of runtime files.
-    // The signed parent EXE and a private local extraction directory are trust
-    // prerequisites. File leases last until the child has exited.
+    // The catalog does not authenticate the parent EXE. Verify the download
+    // independently. File leases last until the child has exited.
     internal sealed class Portable : IDisposable {
         internal const string Folder="ocw-runtime";
         readonly List<FileStream> leases=new List<FileStream>();
         internal static string DirectoryName {get{return Path.Combine(AppDomain.CurrentDomain.BaseDirectory,Folder);}}
         internal static string Interpreter {get{return Path.Combine(DirectoryName,"python.exe");}}
+        internal static bool HasSystemRuntime(string directory) {
+            return !String.IsNullOrEmpty(directory) &&
+                   File.Exists(Path.Combine(directory,"vcruntime140.dll")) &&
+                   File.Exists(Path.Combine(directory,"vcruntime140_1.dll"));
+        }
         internal static bool IsBundle(string python) {
             if(String.IsNullOrEmpty(python))return false;
             return python.IndexOf("\\"+Folder+"\\",StringComparison.OrdinalIgnoreCase)>=0;
@@ -93,6 +98,7 @@ namespace CapacityWatch {
         internal static int Inspect() {
             try {
                 if(!Directory.Exists(DirectoryName))return 10;
+                if(!HasSystemRuntime(Environment.SystemDirectory))return 14;
                 using(var lease=Open(DirectoryName)) {
                     string dir=AppDomain.CurrentDomain.BaseDirectory;
                     using(var p=new Process()) {

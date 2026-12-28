@@ -100,7 +100,7 @@ namespace CapacityWatch {
                 Info(holder,L.T("07   核对原有程序的巡检"),L.T("本地报告模式下进入「巡检记录」，选择「核对上游日志」并打开与状态文件配套的 JSONL。新窗口单独统计巡检、有效报告和登记创建尝试次数，不接管原有程序。"));
                 Info(holder,L.S("08   多区域与转发","08   Comparing regions and forwarding"),
                     L.S("每次保存一个来源后，到「多区域看板」添加当前配置。看板不会创建实例或向外部转发提醒。单区域直连可从「库存提醒」开启本次会话转发。","Save one source at a time, then add it on Regions. The board never creates instances or forwards alerts. A single OCI connection can opt in to session-only forwarding in Alerts."));
-                Info(holder,L.T("关于此应用"),L.T("OCI Capacity Watch  ·  v0.5.0    非 Oracle 官方产品。没有费用担保或后台服务。开源许可证见分发包根目录 LICENSE。"));
+                Info(holder,L.T("关于此应用"),L.T("OCI Capacity Watch  ·  v0.5.0-beta.1    未签名测试版。非 Oracle 官方产品。没有费用担保或后台服务。开源许可证见分发包根目录 LICENSE。"));
                 return;
             }
             bool alerts=page==2;

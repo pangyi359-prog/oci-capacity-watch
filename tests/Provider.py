@@ -173,8 +173,11 @@ if oci:
             calls=[]
             class Boundary:
                 def __init__(self,cfg,**kw):
+                    self.base_client = NS(session=NS(send=None))
                     calls.append(("client",kw))
                 def create_compute_capacity_report(self,body,**kw):
+                    if self.base_client.session.trust_env is not False:
+                        raise AssertionError("capacity report must not inherit a system proxy")
                     calls.append(("report",body,kw))
                     return result()
             sdk=NS(regions=oci.regions,core=NS(models=oci.core.models,ComputeClient=Boundary),retry=oci.retry)
