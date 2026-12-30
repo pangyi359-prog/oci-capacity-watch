@@ -60,14 +60,15 @@ class LocalResponses:
             if op == "tenancies":
                 data = dict(id=root,homeRegionKey="KIX")
             elif op == "regionSubscriptions":
-                data = [dict(isHomeRegion=True, regionName=plan["region"], status="READY")]
+                data = [dict(isHomeRegion=True, regionName=plan["region"], regionKey="KIX", status="READY")]
             elif op == "availabilityDomains":
-                data = [dict(name=domain)]
+                data = [dict(name=domain,compartmentId=root)]
             elif op == "subnets":
                 data = dict(id=plan["subnet"],compartmentId=root,lifecycleState="AVAILABLE",availabilityDomain=domain,
-                            vcnId="vcn-example", prohibitPublicIpOnVnic=not plan["public_ip"])
+                            vcnId="ocid1.vcn.oc1."+plan["region"]+"."+"v"*32, prohibitPublicIpOnVnic=not plan["public_ip"])
             elif op == "networkSecurityGroups" and plan["nsg"]:
-                data = dict(id=plan["nsg"],compartmentId=root,lifecycleState="AVAILABLE",vcnId="vcn-example")
+                data = dict(id=plan["nsg"],compartmentId=root,lifecycleState="AVAILABLE",
+                            vcnId="ocid1.vcn.oc1."+plan["region"]+"."+"v"*32)
             elif op == "images":
                 data = dict(id=plan["image"],compartmentId=None,lifecycleState="AVAILABLE",listingType="NONE",
                             displayName="Ubuntu-synthetic-aarch64",operatingSystem="Canonical Ubuntu")
@@ -88,7 +89,7 @@ class LocalResponses:
                     item["paymentModel"] = "FREE_TRIAL"
                 data = {"items":[item]}
         elif method == "POST" and op == "usage":
-            if body.get("tenantId") != root or body.get("queryType") != "USAGE_ONLY":
+            if body.get("tenantId") != root or body.get("queryType") not in ("USAGE_ONLY", "COST"):
                 raise AssertionError("scope")
             data = {"items":[]}
         elif method == "POST" and op == "computeCapacityReports":
@@ -99,8 +100,10 @@ class LocalResponses:
                 is_free = item["instanceShapeConfig"]["memoryInGBs"] == self.ram
                 rows.append(dict(item,availabilityStatus="AVAILABLE" if is_free else "OUT_OF_HOST_CAPACITY",
                                  availableCount=2 if is_free else 0))
+            # Serialize the synthetic response at whole-second precision. Windows
+            # datetime and time.time() can round the very same tick oppositely.
             data = dict(compartmentId=root, availabilityDomain=domain,
-                        timeCreated=now.isoformat().replace("+00:00","Z"), shapeAvailabilities=rows)
+                        timeCreated=now.isoformat(timespec="seconds").replace("+00:00","Z"), shapeAvailabilities=rows)
         elif method == "POST" and op == "instances":
             self.launch.append(body)
             if kw.get("allow_redirects") is not False or len(self.launch)!=1 or self.lost:

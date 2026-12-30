@@ -9,15 +9,19 @@ import time
 
 UTC = dt.timezone.utc
 SHAPE = "VM.Standard.A1.Flex"
-REGION = "ap-osaka-1"
 TARGETS = [{"Shape": SHAPE, "Cpu": 1, "Ram": m} for m in (6, 2)]
-POLICY = {"product": "OCI Capacity Watch", "version": 1, "region": REGION, "targets": TARGETS,
+CATALOG = "fd2a12b5d02d62819edb1775a09b32abbfdaba18488dfd8cb6d34b228589743e"
+POLICY = {"product": "OCI Capacity Watch", "version": 2, "catalog": CATALOG, "targets": TARGETS,
           "count": 1, "capacity": "ON_DEMAND", "bootGB": 50, "vpuPerGB": 10, "newNetwork": False,
           "compartment": "ROOT", "currency": "USD", "monthly6": 0, "monthly2": 0,
           "plan": "Free Tier", "usesTrialCredits": False, "paidOveragePossible": False,
-          "otherCreators": False, "pendingRequest": False, "alwaysFreeImage": True}
+          "otherCreators": False, "pendingRequest": False, "alwaysFreeImage": True,
+          "homeOnly": True, "verifiedNoPaidPlan": True, "zeroWithoutCredits": True,
+          "costs": {k: 0 for k in ("compute", "image", "volume", "performance", "backup",
+                                    "address", "network", "traffic", "recurring", "oneTime")},
+          "monthlyOcpuHours": 1500, "monthlyGBHours": 9000, "combinedVolumeGB": 200}
 EVIDENCE = ("account", "primary", "fallback", "history")
-VERSION = b"OCI Capacity Watch / single A1 / review v1\n"
+VERSION = b"OCI Capacity Watch / single home A1 / review v2\n"
 MAX_AGE = 86400
 
 
@@ -59,20 +63,60 @@ def sha_text(s):
     return type(s) is str and re.fullmatch("[a-f0-9]{64}", s) is not None
 
 
-def ocid(value, kind, regional=True):
-    area = "(?:kix|ap-osaka-1)" if regional else ""
+def catalog():
+    # Offline review and the desktop use the same fixed snapshot, never an OCI profile override.
+    table = Path(__file__).resolve().with_name("home_regions.tsv").read_bytes()
+    require(digest(table) == CATALOG, "dependency")
+    return {r: (key, int(count), mode) for r, key, count, mode in
+            (line.split("\t") for line in table.decode("ascii").splitlines())}
+
+
+REGIONS = catalog()
+
+
+def region_entry(region):
+    require(type(region) is str and region in REGIONS, "scope")
+    key, count, mode = REGIONS[region]
+    require(mode == "review" and region != "ap-chuncheon-1", "scope")
+    return key, count
+
+
+def ad_identity(region, name):
+    key, count = region_entry(region)
+    require(type(name) is str and len(name) <= 84, "scope")
+    match = re.fullmatch(r"([A-Za-z0-9]+):([A-Z0-9-]+)-AD-([1-9][0-9]?)", name)
+    allowed = {region.upper(), key}
+    if region == "us-ashburn-1":
+        allowed.add("US-ASHBURN")
+    require(match and match[2] in allowed and int(match[3]) <= count, "scope")
+    return (match[1], match[2]), int(match[3])
+
+
+def policy(spec):
+    key, count = region_entry(spec["region"])
+    return dict(POLICY, region=spec["region"], homeKey=key, domainCount=count)
+
+
+def ocid(value, kind, region=None):
+    if region is None:
+        require(kind in ("tenancy", "user", "compartment"), "scope")
+        area = ""
+    else:
+        key, _ = region_entry(region)
+        area = "(?:" + re.escape(key.lower()) + "|" + re.escape(region) + ")"
     return (type(value) is str and len(value) < 255 and
             re.fullmatch(r"ocid1\." + kind + r"\.oc1\." + area + r"\.[a-z0-9]{16,}", value) is not None)
 
 
 def check_spec(p):
     exact(p, "profile region domain fd tenancy user image subnet nsg public_ip name ssh_public_key")
-    require(p["region"] == REGION and re.fullmatch(r"[A-Za-z0-9]+:AP-OSAKA-1-AD-1", p["domain"]), "scope")
+    region = p["region"]
+    ad_identity(region, p["domain"])
     require(re.fullmatch(r"[A-Za-z0-9_.-]{1,64}", p["profile"]), "scope")
     require(p["fd"] in ("", "FAULT-DOMAIN-1", "FAULT-DOMAIN-2", "FAULT-DOMAIN-3"), "scope")
-    require(ocid(p["tenancy"], "tenancy", False) and ocid(p["user"], "user", False), "scope")
-    require(ocid(p["image"], "image") and ocid(p["subnet"], "subnet"), "network")
-    require(p["nsg"] == "" or ocid(p["nsg"], "networksecuritygroup"), "network")
+    require(ocid(p["tenancy"], "tenancy") and ocid(p["user"], "user"), "scope")
+    require(ocid(p["image"], "image", region) and ocid(p["subnet"], "subnet", region), "network")
+    require(p["nsg"] == "" or ocid(p["nsg"], "networksecuritygroup", region), "network")
     require(type(p["public_ip"]) is bool and re.fullmatch("[a-zA-Z][a-zA-Z0-9-]{0,39}", p["name"]), "network")
     # No scripts, comments, SSH options or private credentials in instance metadata.
     key = p["ssh_public_key"]
@@ -94,11 +138,11 @@ def check_statement(d, now):
     require(type(start) is int and type(end) is int and start <= now < end and 0 < end-start <= MAX_AGE, "expired")
     require(dt.datetime.fromtimestamp(now, UTC).strftime("%Y-%m") ==
             dt.datetime.fromtimestamp(start, UTC).strftime("%Y-%m"), "expired")
-    require(canonical(d["policy"]) == canonical(POLICY), "cost")
+    check_spec(d["spec"])
+    require(canonical(d["policy"]) == canonical(policy(d["spec"])), "cost")
     e = d["evidence"]
     require(type(e) is dict and set(e) == set(EVIDENCE) and all(sha_text(v) for v in e.values())
             and len(set(e.values())) == 4, "cost")
-    check_spec(d["spec"])
 
 
 def verify(raw, pinned, now=None):
@@ -124,8 +168,11 @@ def load_ticket(path, pin, query, now=None):
     p = Path(path)
     require(p.is_absolute() and p.suffix.lower() == ".ocw" and not str(p).startswith(("\\\\", "//")), "file")
     require(not any(d.is_symlink() or d.is_junction() for d in [p, *p.parents]), "file")
-    with p.open("rb") as stream:
-        raw = stream.read(32769)
+    try:
+        with p.open("rb") as stream:
+            raw = stream.read(32769)
+    except OSError:
+        raise Hold("file") from None
     claim = verify(raw, pin, now)
     spec = claim["spec"]
     require(all(query[k] == spec[k] for k in ("profile", "region", "domain", "fd")) and

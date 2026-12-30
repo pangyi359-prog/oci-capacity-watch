@@ -14,12 +14,20 @@ namespace CapacityWatch {
         public long LatestGood {get;set;}
         public long NextCloud {get;set;}
         public int Failures {get;set;}
+        // 0 = normal, 1 = require an observation, 2 = observation saved, wait for a distinct clean pair.
+        public int Recovery {get;set;}
+        public bool OpenRead {get;set;}
+        public List<long> Pulses {get;set;}
         public int Winner {get;set;}
         public string CurrentRegion {get;set;}
         public List<Sample> Rows {get;set;}
-        public Book(){ Version=1; Rows=new List<Sample>(); LatestId=""; CurrentRegion=""; }
+        public Book(){ Version=1; Rows=new List<Sample>(); Pulses=new List<long>(); LatestId=""; CurrentRegion=""; }
         public bool Valid(string key) {
-            return Version==1 && ScopeKey==key && Rows!=null && Rows.Count<=180 &&
+            // Legacy clients reject v2. Never let a v1 writer silently erase an in-flight
+            // reservation, recovery hold or compact direct history.
+            return (Version==2 || (Version==1 && Recovery==0 && !OpenRead && Pulses!=null && Pulses.Count==0)) &&
+                ScopeKey==key && Rows!=null && Rows.Count<=180 &&
+                Recovery>=0 && Recovery<=2 && Observations.Valid(Pulses) &&
                 Winner>=0 && Winner<=2 && LatestId!=null && LatestId.Length<=64 &&
                 NextCloud>=0 && NextCloud<=253402214400L && Failures>=0 && Failures<=10 &&
                 LatestReport>=LatestGood && LatestGood>=0 && LatestReport<=253402214400L &&
@@ -35,6 +43,30 @@ namespace CapacityWatch {
         public void Reserve(long now,int interval) {
             if(now<NextCloud)throw new InvalidOperationException();
             NextCloud=now+interval;
+        }
+        // Mark the read on disk before starting the worker. Cancellation, loss of power,
+        // or an older book ending on an error all require a new observation-only round.
+        internal void BeginCloud(long now,int interval) {
+            Reserve(now,interval);
+            if(OpenRead || Failures>0 || (Rows.Count>0 && (Version!=2 || Rows[0].Problem!=Issue.None)))
+                Recovery=1;
+            OpenRead=true;Version=2;
+        }
+        internal bool FinishCloud(Sample next,long now,int interval,Sample previous) {
+            if(!OpenRead)throw new InvalidOperationException();
+            bool added=Rows.Count!=0 && ReferenceEquals(next,Rows[0]) && !ReferenceEquals(next,previous);
+            var outcome=Observations.Of(next,added && !next.IsExpired(now),false);
+            if(next.Problem==Issue.Clock && Pulses.Count!=0 && now<=Observations.At(Pulses.Last())) {
+                // Preserve the previous durable watermark. Never manufacture an earlier observation.
+                Recovery=1;Delay(next,now,interval);return false;
+            }
+            Observations.Append(Pulses,now,interval,outcome);
+            Delay(next,now,interval);
+            OpenRead=false;
+            if(!Observations.KnownPair(outcome)){Recovery=1;return false;}
+            if(Recovery==1){Recovery=2;return false;}
+            Recovery=0;
+            return true;
         }
         public void Delay(Sample s,long now,int seconds) {
             if(s.Problem==Issue.None || MustPause(s.Problem)) {
@@ -127,6 +159,10 @@ namespace CapacityWatch {
         public void SaveSettings(Settings c) {
             Atomic(Path.Combine(DirectoryPath,"preferences.json"),Util.Json().Serialize(c));
         }
+        internal void Remember(string name,string value) {
+            if(name!="language.txt" && name!="welcome.txt" && name!="regions.json")throw new ArgumentException();
+            Atomic(Path.Combine(DirectoryPath,name),value);
+        }
         public Settings SettingsOrDemo() {
             string file=Path.Combine(DirectoryPath,"preferences.json");
             if(!File.Exists(file))return new Settings();
@@ -152,7 +188,9 @@ namespace CapacityWatch {
             if(!b.Valid(c.Scope()))throw new InvalidDataException();
             string raw=Util.Json().Serialize(b);
             var env=new FieldsEnvelope{Payload=raw,Checksum=Util.Digest(raw)};
-            Atomic(FileFor(c),Util.Json().Serialize(env));
+            var bytes=Util.Json().Serialize(env);
+            if(Encoding.UTF8.GetByteCount(bytes)>1048576)throw new InvalidDataException();
+            Atomic(FileFor(c),bytes);
         }
         public sealed class FieldsEnvelope {
             public string Payload{get;set;}

@@ -60,7 +60,7 @@ class Answers(Loopback.LocalResponses):
 
 class Discovery(unittest.TestCase):
     def setUp(self):
-        self.q = dict(kind="osaka", version=1, region="ap-osaka-1", nonce="c" * 32, profile="SAFE_PROFILE")
+        self.q = dict(kind="home", version=1, region="ap-osaka-1", nonce="c" * 32, profile="SAFE_PROFILE")
         self.cfg = dict(region=self.q["region"], user=ocid("user"), tenancy=ocid("tenancy"),
                         key_file=str(Path(__file__)), fingerprint=":".join(["00"] * 16))
         self.domain = "TEST:AP-OSAKA-1-AD-1"
@@ -128,8 +128,8 @@ class Discovery(unittest.TestCase):
 
     def test_get_bound_to_exact_origin_and_resource(self):
         requests = []
-        ses = NS(send=lambda req, **kw:requests.append((req.url,kw)))
-        d.guarded(NS(base_client=NS(session=ses)), "read.example", {"/one"})
+        ses = NS(send=lambda req, **kw:requests.append((req.url,kw)) or NS(status_code=200,content=b"[]"))
+        d.guarded(NS(base_client=NS(session=ses)), "read.example", {"/one","/20160918/availabilityDomains"})
         for url, method, body, opts in (("https://read.example/one","POST",None,{}),
                 ("https://read.example/one","GET",b"x",{}),("https://read.example/one","GET",None,{"verify":False}),
                 ("https://read.example/one","GET",None,{"proxies":{"https":"x"}}),
@@ -138,7 +138,7 @@ class Discovery(unittest.TestCase):
             with self.assertRaises(d.probe.Reject):
                 ses.send(NS(url=url,method=method,body=body),**opts)
         self.assertFalse(requests)
-        ses.send(NS(url="https://read.example/one",method="GET",body=None),allow_redirects=True)
+        ses.send(NS(url="https://read.example/20160918/availabilityDomains",method="GET",body=None),allow_redirects=True)
         self.assertEqual(requests[0][1]["allow_redirects"],False)
 
     def test_get_multiple_pages(self):
@@ -213,6 +213,8 @@ class Discovery(unittest.TestCase):
                 x["homeRegionKey"] = "NRT"
             if op == "regionSubscriptions":
                 x[0]["regionName"] = "ap-tokyo-1"
+                x[0]["regionKey"] = "NRT"
+                x.append(dict(regionName="ap-osaka-1",regionKey="KIX",isHomeRegion=False,status="READY"))
             return x
         self.local.change = change
         v = self.read()
@@ -288,6 +290,16 @@ class Discovery(unittest.TestCase):
         self.assertEqual((v["subscription"],v["quota"]),("timeout","skip"))
         self.assertEqual(len(self.local.log),6)
 
+    def test_false_string_cannot_indicate_classic(self):
+        self.edit_sub(isClassicSubscription="false")
+        v = self.read()
+        self.assertEqual((v["subscription"], v["quota"]), ("incomplete","skip"))
+
+    def test_fractional_quota_conflicts_with_zero(self):
+        self.local.change = lambda op,x,r:dict(x,fractionalUsage=0.125) if op=="resourceAvailability" else x
+        v = self.read()
+        self.assertEqual((v["quota"],v["cores"],v["memory"]),("incomplete",-1,-1))
+
     def test_nonzero_use(self):
         self.local.change = lambda op,x,r:dict(x,used=1) if op=="resourceAvailability" else x
         self.assertEqual(self.read()["quota"],"used")
@@ -317,7 +329,7 @@ class Discovery(unittest.TestCase):
 
 if __name__ == "__main__":
     suite = unittest.defaultTestLoader.loadTestsFromTestCase(Discovery)
-    if suite.countTestCases() != 33:
+    if suite.countTestCases() != 35:
         raise SystemExit("incomplete diagnostics test set")
     result = unittest.TextTestRunner(verbosity=2).run(suite)
     print("DIAGNOSTICS", result.testsRun, "skips",len(result.skipped), "guard", attempts)

@@ -1,0 +1,60 @@
+OCI Capacity Watch 0.8.0   /   Windows x64
+
+Windows x64 · .NET Framework 4.8
+
+先确认你拿到的版本
+先看原仓库正式发布记录。找不到该版本就等待。含 unsigned-review 或 ON_HOLD 的包仅供内部评审。
+双击 docs\LOCAL-GUIDE.html 即可离线看图解，不会读取账户。
+核对 BUILD.txt 与正式发布的 ZIP SHA-256，解压后到 EXE 属性中核对数字签名、发布者和时间戳。
+只在可信来源且系统允许时试用。若系统阻止，请停止，不要关闭防护。
+
+1   完整解压 ZIP 到本机新目录。不要在压缩包内双击或单独复制 EXE。
+2   双击 CapacityWatch.exe。无需管理员权限。左下角可切换语言。
+3   首次选「打开演示」，切换「两档暂无库存」和「首选有货」体验提醒。
+4   已有监控程序可在「读取本地报告」下点击「选择报告」，只读打开兼容的 status.json。
+5   便携版含 Python 和 SDK。选择「离线自检」，通过后可进入「分步设置连接」。
+    填写配置名，按城市查找主区域，核对完整可用域、两档规格和提醒，再确认保存。
+    读取可用域或主区域须单独同意。保存不查库存。请手动点「立即检查」或「开始监控」。
+6   「状态诊断」解释异常。「额度试算」只做用量比较。「自动创建 → 离线演练」模拟两次库存。
+
+不要运行 ocw-runtime 里的 python.exe。不要发送私钥、配置或个人日志。
+外部提醒与自动创建默认关闭。库存和限额均不能证明免费。
+先点「主区域初查」。只有核实为免费且经独立签单和本人授权才可在主区域尝试一次。
+用现有监控时，在独立日志核对窗口按 F5 刷新，选 24 小时、7 天或 30 天。
+新版首次直连会升级来源历史。0.7 会拒绝写入。详见 docs\STABILITY.md。
+升级须保留 once 记录。旧版核价单无效。请看 docs\AUTO.md。
+应用打开时才监控。关闭程序即停止，已发送的请求无法撤回。
+
+错误码 14 表示系统缺少 Visual C++ v14 x64，仍可使用演示及本地报告。
+必要时请由本机负责人通过 Microsoft 官方渠道核对运行库，不要下载单独 DLL。
+https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist?view=msvc-170
+其他自检失败请尝试完整解压到本机短路径。保留原有历史和 once 记录。
+查看 docs\QUICKSTART.md 和 docs\CONNECT.md 获取更多说明。
+
+English
+
+Use only a stable v0.8.0 release. Do not use unsigned-review or ON_HOLD packages.
+Read docs\LOCAL-GUIDE.html offline. Verify BUILD.txt, ZIP SHA-256, publisher signature and timestamp.
+https://github.com/pangyi359-prog/oci-capacity-watch/releases
+Hashes cannot authenticate the publisher. Keep security protections on. Stop if blocked.
+The bundled SDK needs Visual C++ v14 x64 on this machine. Code 14 means system components
+are missing. Demo and local reports still work. See the Microsoft link above.
+Extract the whole ZIP to a new local folder and open CapacityWatch.exe as a standard user.
+Click English at the lower left. Try Open demo, then change the scenario.
+A local report reads a compatible status.json without contacting OCI.
+The portable edition includes Python and the OCI SDK. Run Check package, then Guided setup.
+Follow Profile, Domain, Targets and Review. Confirm cloud reads separately.
+Diagnostics gives local next steps. Usage planner has no access to billing.
+Try Auto-create > Dry run to compare simulated inventory. It cannot grant access.
+If the package check fails, unpack again to a short, empty local path.
+Keep your local history and once records. Never share your keys, config or private logs.
+Forwarding and auto-create start off. Capacity does not establish free eligibility.
+Use Check home before considering a single launch. Independent v2 approval for both sizes
+and explicit session consent are required. Never remove an existing submission record.
+Closing stops checks. Previously sent requests cannot be recalled. See README.en.md.
+Third-party notices and source instructions are in docs/THIRD-PARTY.md.
+
+已有监控在运行时，选「核对上游日志」手动刷新，或在「巡检记录」选「跟随日志更新」。
+后者仅在窗口打开时检查本机文件。关闭窗口不影响原监控，查看器不会提交云请求。
+Already running a monitor? Inspect its paired local files and press F5 to refresh. This view cannot place a cloud request.
+Select Follow log changes to check only the two local files while the window is open.

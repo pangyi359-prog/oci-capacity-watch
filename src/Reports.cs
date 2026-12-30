@@ -131,6 +131,13 @@ namespace CapacityWatch {
             if(start<=0 || report<=0 || String.IsNullOrWhiteSpace(id) || id.Length>300 ||
                interval<1 || interval>3600)return Sample.Bad(Issue.Invalid,now,region);
             if(start>now+30 || report>now+30 || report<start-60)return Sample.Bad(Issue.Clock,now,region);
+            if(fd!=null) {
+                // Same family rule as the independent Python recheck. Different suffixes
+                // or letter casing cannot establish a new direct observation.
+                if(!Regex.IsMatch(id,@"\A[A-Za-z0-9_.:-]+(?:/[A-Za-z0-9_.:-]+)*\z"))
+                    return Sample.Bad(Issue.Protocol,now,region);
+                id=id.Split('/')[0].ToLowerInvariant();
+            }
             var rows=Obj(cap,"rows");
             var s=new Sample{Checked=start,Received=now,Report=report,Period=interval,
                 Expires=Math.Max(start+interval+Math.Max(60,interval/2),report+60),
@@ -153,7 +160,9 @@ namespace CapacityWatch {
                 if(Get(ident,"region")!=null && Str(ident,"region")!=region)return Sample.Bad(Issue.Scope,now,region);
                 int interval=Num(o,"interval_seconds");
                 if(interval<15 || interval>3600)return Sample.Bad(Issue.Invalid,now,region);
-                foreach(var category in new[]{"identity","capacity","initialization","coordinator"}) {
+                if(o.ContainsKey("read_hold") && !Object.Equals(Get(o,"read_hold"),false))
+                    return Sample.Bad(Issue.Service,now,region);
+                foreach(var category in new[]{"identity","capacity","initialization","coordinator","read_control"}) {
                     if(errors!=null && errors.ContainsKey(category)) {
                         var bad=Sample.Bad(ApiError(Obj(errors,category)),now,region);
                         bad.Checked=start;bad.Id=Util.Digest("error|"+start+"|"+bad.Problem);
@@ -162,14 +171,8 @@ namespace CapacityWatch {
                 }
                 if(Obj(r,"capacity")==null)return Sample.Bad(Issue.Missing,now,region);
                 Sample sample=Project(Obj(r,"capacity"),region,start,now,interval,null);
-                var note=new List<string>();
-                object mode=Get(o,"auto_create_allowed");
-                if(mode is bool)note.Add((bool)mode?"上游创建开关已开":"上游创建开关已关");
-                int attempts=Num(o,"launch_attempts");
-                if(attempts>=0)note.Add("上游登记 "+attempts+" 次");
-                note.Add("上游周期 "+interval+" 秒");
-                if(sample.Report>=start)note.Add("报告时差 "+(sample.Report-start)+" 秒");
-                sample.OriginNote=String.Join("    ·    ",note);
+                sample.Origin=new ReportOrigin(Get(o,"auto_create_allowed") as bool?,
+                    Num(o,"launch_attempts"),interval,sample.Report-start);
                 return sample;
             }catch {return Sample.Bad(Issue.Invalid,now);}
         }
@@ -193,7 +196,8 @@ namespace CapacityWatch {
                         default:kind=Issue.Service;break;
                     }
                     var bad=Sample.Bad(kind,now,cfg.Region);
-                    int delay=Num(o,"retry_after",0);
+                    int delay=o.ContainsKey("retry_after")?Num(o,"retry_after"):0;
+                    if(delay<0)return Sample.Bad(Issue.Protocol,now,cfg.Region);
                     if(delay>0)bad.RetryAfter=now+delay;
                     bad.Checked=start;return bad;
                 }

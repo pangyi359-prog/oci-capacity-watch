@@ -48,6 +48,10 @@ namespace CapacityWatch {
             foreach(string key in new[]{"SystemRoot","WINDIR","TEMP","TMP","USERPROFILE","LOCALAPPDATA","APPDATA","PROGRAMDATA","PROGRAMFILES"})
                 if(Environment.GetEnvironmentVariable(key)!=null)info.EnvironmentVariables[key]=Environment.GetEnvironmentVariable(key);
             info.EnvironmentVariables["PATH"]=Environment.SystemDirectory;
+            if(Portable.Matches(c.Python)) {
+                if(!Portable.HasSystemRuntime(Environment.SystemDirectory))throw new InvalidDataException();
+                info.WorkingDirectory=Portable.DirectoryName;
+            }
             info.EnvironmentVariables["LOCALAPPDATA"]=Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
             info.EnvironmentVariables["OCI_HEADER_PARSING_ERROR_MAX_RETRIES"]="0";
             return info;
@@ -59,6 +63,7 @@ namespace CapacityWatch {
             long start=Util.Now;
             if(!Util.LocalPath(probe))return Sample.Bad(Issue.Dependency,start,c.Region);
             // Keep a read lease on the distributed bridge while Python runs.
+            using(var runtime=Portable.For(c))
             using(var file=new FileStream(probe,FileMode.Open,FileAccess.Read,FileShare.Read))
             using(var p=new Process()) {
                 var expected=Resource("probe.py");
@@ -103,6 +108,7 @@ namespace CapacityWatch {
 
     // All state mutation happens on the dispatcher thread. A cancelled run cannot publish later.
     internal sealed class Session {
+        readonly RequestClock pacing=new RequestClock();
         readonly Dispatcher ui=Dispatcher.CurrentDispatcher;
         readonly LocalStore store;
         readonly Func<Settings,int,CancellationToken,Sample> read;
@@ -116,6 +122,7 @@ namespace CapacityWatch {
         public bool WriteBlocked {get;private set;}
         public int Scenario=1;
         public event Action Changed=delegate {};
+        public event Action Stopped=delegate {};
         public event Action<Sample> Alerted=delegate {};
         public event Action<Sample> Observed=delegate {};
         CancellationTokenSource running;
@@ -139,12 +146,14 @@ namespace CapacityWatch {
             Changed();
         }
         void BlockDisk() {
-            WriteBlocked=true;Watching=false;Due=0;
+            WriteBlocked=true;
             Latest=Sample.Bad(Issue.Disk,Util.Now);
+            Stop();
         }
         public void Stop() {
             generation++;Watching=false;Due=0;
             if(running!=null)running.Cancel();
+            Stopped();
         }
         public void SetWatching(bool value) {
             if(!value){Stop();Changed();return;}
@@ -152,18 +161,24 @@ namespace CapacityWatch {
             Watching=true; Due=Options.Mode==Modes.Cloud?History.NextCloud:0;
             Changed();
         }
-        public bool Cooling(long now) {return Options.Mode==Modes.Cloud && History.NextCloud>now;}
+        internal long NextRead(long now) {
+            return Options.Mode==Modes.Cloud?pacing.Earliest(History,now):0;
+        }
+        public bool Cooling(long now) {return NextRead(now)>now;}
         public int Cadence() {return Options.Mode==Modes.Cloud ? Options.Interval:Options.Mode==Modes.Local ? 10 : 30;}
-        public async Task Check() {
+        public async Task Check(bool allowAlerts=true) {
             if(Pending || WriteBlocked || Cooling(Util.Now))return;
             var c=Options.Clone();long start=Util.Now;
+            // A shared region tile can limit alerts, never grant them.
+            c.Alerts=c.Alerts && allowAlerts;
             if(c.Mode==Modes.Cloud && c.Validate()!=null) {
                 Latest=Sample.Bad(Issue.Configuration,start);Stop();Changed();return;
             }
             if(c.Mode==Modes.Cloud) {
-                try {History.Reserve(start,c.Interval);store.Save(c,History);}
+                try {History.BeginCloud(start,c.Interval);store.Save(c,History);pacing.Remember(History,start);}
                 catch { BlockDisk();Changed();return; }
             }
+            var timer=Stopwatch.StartNew();
             Pending=true;Started=start;int epoch=++generation;
             running=new CancellationTokenSource();
             var cancel=running.Token;int demo=Scenario;
@@ -171,25 +186,29 @@ namespace CapacityWatch {
             Sample received;
             try {received=await Task.Run(()=>read(c,demo,cancel)).ConfigureAwait(false);}
             catch {received=Sample.Bad(Issue.Service,Util.Now);}
-            await ui.InvokeAsync(()=>Complete(c,epoch,cancel,received));
+            await ui.InvokeAsync(()=>Complete(c,epoch,cancel,received,timer));
         }
-        void Complete(Settings c,int epoch,CancellationToken cancel,Sample received) {
+        void Complete(Settings c,int epoch,CancellationToken cancel,Sample received,Stopwatch timer) {
             ui.VerifyAccess();
             Pending=false;running.Dispose();running=null;
             if(epoch!=generation || cancel.IsCancellationRequested){Changed();return;}
             long now=Util.Now;
+            bool freshPair=false;
             try {
+                if(c.Mode==Modes.Cloud && RequestClock.Skewed(Started,now,timer.Elapsed.TotalSeconds))
+                    received=Sample.Bad(Issue.Clock,now,c.Region);
                 var oldFirst=History.Rows.FirstOrDefault();
                 var next=History.Accept(received,now,c.Alerts,c.Mode==Modes.Local);
-                if(c.Mode==Modes.Cloud)History.Delay(next,now,c.Interval);
+                if(c.Mode==Modes.Cloud)freshPair=History.FinishCloud(next,now,c.Interval,oldFirst);
                 if(c.Mode!=Modes.Local || oldFirst!=History.Rows.FirstOrDefault())store.Save(c,History);
+                if(c.Mode==Modes.Cloud)pacing.Remember(History,now);
                 Latest=next;
-                if(c.Mode==Modes.Cloud && Book.MustPause(next.Problem))Watching=false;
+                if(c.Mode==Modes.Cloud && Book.MustPause(next.Problem))Stop();
                 Due=Watching ? (c.Mode==Modes.Cloud ? History.NextCloud:now+Cadence()) : 0;
             }catch {BlockDisk();}
             Changed();
             if(!WriteBlocked && Latest.Alert!=0 && !Latest.IsExpired(Util.Now))Alerted(Latest);
-            if(!WriteBlocked && Watching && c.Mode==Modes.Cloud && epoch==generation &&
+            if(freshPair && !WriteBlocked && Watching && c.Mode==Modes.Cloud && epoch==generation &&
                Latest.Problem==Issue.None && History.Rows.Count>0 && ReferenceEquals(Latest,History.Rows[0]) &&
                !Latest.IsExpired(Util.Now))Observed(Latest);
         }

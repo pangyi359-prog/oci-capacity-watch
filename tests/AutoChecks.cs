@@ -17,6 +17,8 @@ namespace CapacityWatch {
             File.WriteAllText(c.Python,"Fixture path only. Never executed.");
             string pin=Util.Digest("reviewer"),ticket="review.ocw",nonce=new string('c',32);
             string receipt=Util.Json().Serialize(new{version=1,nonce=nonce,state="ready",checksum=Util.Digest("order"),
+                profile_binding=Util.Digest("profile resource"),
+                home=c.Region,home_key="KIX",domain=c.Domain,domain_count=1,fd=c.Fault,policy_version=2,catalog=HomeRegions.Catalog,
                 name="sample",tenancy="aabbccddeeff",subnet="112233445566",image="abcdef987654",
                 plan=Util.Digest("plan"),login="abcd1234ee66",nsg="",expires=Util.Now+600,@public=false});
             var d=Decision.Parse(receipt,nonce,0,0);
@@ -87,7 +89,8 @@ namespace CapacityWatch {
             Expect(OrderBridge.Held(work),"empty dispatch file blocks retries");
             var local=new LocalStore(TempDir());local.SaveSettings(c);
             string saved=File.ReadAllText(Path.Combine(local.DirectoryPath,"preferences.json"));
-            Expect(!saved.Contains("Enabled") && !saved.Contains(pin) && !saved.Contains(ticket) && !saved.Contains(d.Hash),"no consent or authorization in preferences");
+            Expect(!saved.Contains("Enabled") && !saved.Contains(pin) && !saved.Contains(ticket) && !saved.Contains(d.Hash)
+                && !saved.Contains(d.ProfileBinding),"no consent or authorization in preferences");
             var client=View(new Settings());
             try {
                 client.Page(5);Pump();

@@ -59,9 +59,9 @@ def response(data, marker=None):
 
 
 def cap(a="OUT_OF_HOST_CAPACITY", b="AVAILABLE", a_count=None, b_count=2):
-    return dict(region=g.REGION,domain="EXAMPLE:AP-OSAKA-1-AD-1",fd="",primary=probe.target_key(g.TARGETS[0]),
+    return dict(region="ap-osaka-1",domain="EXAMPLE:AP-OSAKA-1-AD-1",fd="",primary=probe.target_key(g.TARGETS[0]),
                 secondary=probe.target_key(g.TARGETS[1]),capacity=dict(
-                    generated_at=dt.datetime.now(g.UTC).isoformat(),request_id="fresh",
+                    generated_at=dt.datetime.now(g.UTC).isoformat(timespec="seconds"),request_id="fresh",
                     rows=dict(FORMAL=[dict(status=a,available_count=a_count,fault_domain=None)],
                               TEMP=[dict(status=b,available_count=b_count,fault_domain=None)])))
 
@@ -73,8 +73,8 @@ def fake(spec):
     account = NS(**base,id="a",payment_model="FREE_TRIAL")
     assigned = NS(**base,id="b")
     idc = NS(get_tenancy=lambda k:response(NS(id=k,home_region_key="KIX")),
-             list_region_subscriptions=lambda k:response([NS(is_home_region=True,region_name=g.REGION,status="READY")]),
-             list_availability_domains=lambda k:response([NS(name=spec["domain"])]),
+             list_region_subscriptions=lambda k:response([NS(is_home_region=True,region_name="ap-osaka-1",region_key="KIX",status="READY")]),
+             list_availability_domains=lambda k:response([NS(name=spec["domain"],compartment_id=k)]),
              list_compartments=lambda *a,**kw:response([]))
     cs = NS(list_instances=lambda *a,**kw:response([]),list_shapes=lambda *a,**kw:response([NS(shape=g.SHAPE)]),
             get_image=lambda i:response(NS(id=i,compartment_id=None,lifecycle_state="AVAILABLE",listing_type="NONE",
@@ -82,7 +82,7 @@ def fake(spec):
     return NS(identity=idc, compute=cs, account=account, assigned=assigned,
          block=NS(list_boot_volumes=lambda **kw:response([]),list_volumes=lambda **kw:response([])),
          network=NS(get_subnet=lambda i:response(NS(id=i,compartment_id=spec["tenancy"],lifecycle_state="AVAILABLE",
-                                                    availability_domain=None, vcn_id="vcn",prohibit_public_ip_on_vnic=True))),
+                                                    availability_domain=None, vcn_id=example("vcn"),prohibit_public_ip_on_vnic=True))),
          subscriptions=NS(list_subscriptions=lambda **kw:response(NS(items=[account])),
                           list_assigned_subscriptions=lambda **kw:response(NS(items=[assigned]))),
          usage=NS(request_summarized_usages=lambda *a:response(NS(items=[]))),
@@ -372,7 +372,7 @@ class OneShot(unittest.TestCase):
             return ans
         client.base_client.session.send=accept
         body=action.payload(oci.core.models,self.spec,6,self.order)
-        result=action.guarded_send(client,oci,body,"a"*64,lambda:None)
+        result=action.guarded_send(client,oci,body,"a"*64,lambda:None,self.spec["region"])
         self.assertEqual(result.status,200)
         self.assertEqual(len(submitted),1)
         self.assertEqual(submitted[0]["shapeConfig"]["memoryInGBs"],6)
@@ -390,7 +390,8 @@ class OneShot(unittest.TestCase):
             verified = action.run(q,self.approve)
             self.assertEqual(verified["state"],"ready")
             self.assertEqual(local.launch,[])
-            self.q.update(confirmed=verified["checksum"],ram=6)
+            self.assertEqual(self.q["profile_binding"],verified["profile_binding"])
+            self.q.update(confirmed=verified["checksum"],ram=6,profile_binding=verified["profile_binding"])
             self.assertEqual(action.run(self.q,self.approve)["state"],"accepted")
             self.assertEqual(len(local.launch),1)
             self.assertEqual(local.launch[0]["shapeConfig"],dict(ocpus=1,memoryInGBs=6))
@@ -425,17 +426,18 @@ class OneShot(unittest.TestCase):
         placeholder = self.base / "no-login.txt"
         placeholder.write_text("No credentials. The signer is a stub.")
         cfg = dict(self.cfg,key_file=str(placeholder),fingerprint=":".join(["00"]*16))
+        self.q["profile_binding"] = action.profile_binding(cfg, self.q["confirmed"])
         stack.enter_context(patch.object(probe,"load_profile",return_value=cfg))
         stack.enter_context(patch.dict(os.environ,{"LOCALAPPDATA":str(self.base)}))
         return local
 
     def test_child_protocol_fallback(self):
         import io
-        command=g.canonical(self.q)+b"\n"
-        for i in (1,2):
-            command+=("CONTINUE "+self.q["nonce"]+":"+str(i)+":"+self.q["confirmed"]+":2\n").encode("ascii")
         with ExitStack() as stack:
             local = self.official(stack,2)
+            command=g.canonical(self.q)+b"\n"
+            for i in (1,2):
+                command+=("CONTINUE "+self.q["nonce"]+":"+str(i)+":"+self.q["confirmed"]+":2\n").encode("ascii")
             output = io.StringIO()
             stack.enter_context(patch.object(sys,"stdin",NS(buffer=io.BytesIO(command))))
             stack.enter_context(patch.object(sys,"stdout",output))

@@ -53,8 +53,8 @@ namespace CapacityWatch {
         }
         public static string Span(long sec) {
             if(sec<0) return "—";
-            if(sec>=3600) return (sec/3600)+" 小时 "+(sec%3600/60)+" 分";
-            return sec>=60 ? (sec/60)+" 分 "+(sec%60)+" 秒" : sec+" 秒";
+            if(sec>=3600) return (sec/3600)+L.T(" 小时 ")+(sec%3600/60)+L.T(" 分");
+            return sec>=60 ? (sec/60)+L.T(" 分 ")+(sec%60)+L.T(" 秒") : sec+L.T(" 秒");
         }
         public static bool Region(string s) {
             return s!=null && Regex.IsMatch(s,@"\A[a-z]{2}-[a-z0-9-]{2,30}-[1-9][0-9]?\z");
@@ -63,7 +63,7 @@ namespace CapacityWatch {
     internal static class Modes {
         public const string Demo="demo", Local="local", Cloud="cloud";
         public static string Title(string mode) {
-            return mode==Demo ? "离线演示" : mode==Local ? "本地报告" : "OCI 直连";
+            return mode==Demo ? L.T("离线演示") : mode==Local ? L.T("本地报告") : L.T("OCI 直连");
         }
     }
     internal sealed class Target {
@@ -84,6 +84,7 @@ namespace CapacityWatch {
         public string Mode { get; set; }
         public string LocalFile { get; set; }
         public string Python { get; set; }
+        public bool UsePortable { get; set; }
         public string Profile { get; set; }
         public string Region { get; set; }
         public string Domain { get; set; }
@@ -114,20 +115,22 @@ namespace CapacityWatch {
             if(Mode==Modes.Demo) return null;
             if(Mode==Modes.Local) {
                 if(!Util.LocalPath(LocalFile) || !LocalFile.EndsWith(".json",StringComparison.OrdinalIgnoreCase))
-                    return "请选择本机普通目录下存在的 JSON 报告。";
+                    return L.T("请选择本机普通目录下存在的 JSON 报告。");
                 return null;
             }
-            if(Mode!=Modes.Cloud) return "请选择数据来源。";
+            if(Mode!=Modes.Cloud) return L.T("请选择数据来源。");
+            if((UsePortable || Portable.IsBundle(Python)) && !Portable.Matches(Python))
+                return L.T("程序包已移动。请重新选择本程序包的内置环境。");
             if(!Util.LocalPath(Python) || !String.Equals(Path.GetFileName(Python),"python.exe",StringComparison.OrdinalIgnoreCase))
-                return "请选择可信 Python 环境中的 python.exe。";
-            if(!Regex.IsMatch(Profile??"",@"\A[a-zA-Z0-9_.-]{1,64}\z")) return "配置名称只允许字母、数字、点、横线及下划线。";
-            if(!Util.Region(Region)) return "请输入区域标识，例如 ap-osaka-1。";
-            if(!Regex.IsMatch(Domain??"",@"\A[A-Za-z0-9]+:"+Regex.Escape(Region.ToUpperInvariant())+@"-AD-[1-9][0-9]?\z"))
-                return "请从 OCI 复制本区域完整的可用域名称，包含冒号前的前缀。";
-            if(Fault!="" && !Regex.IsMatch(Fault??"",@"\AFAULT-DOMAIN-[123]\z")) return "请检查故障域。";
-            if(Interval<60 || Interval>3600) return "巡检间隔应为 60–3600 秒。";
-            if(Primary==null || Secondary==null || !Primary.Valid() || !Secondary.Valid()) return "请输入标准 Flex 规格及有效的整数 OCPU、内存。";
-            if(Primary.Key()==Secondary.Key()) return "主选和备选不能完全相同。";
+                return L.T("请选择可信 Python 环境中的 python.exe。");
+            if(!Regex.IsMatch(Profile??"",@"\A[a-zA-Z0-9_.-]{1,64}\z")) return L.T("配置名称只允许字母、数字、点、横线及下划线。");
+            if(!Util.Region(Region)) return L.T("请输入区域标识，例如 ap-osaka-1。");
+            if(!HomeRegions.Domain(Region,Domain,false))
+                return L.T("请从 OCI 复制本区域完整的可用域名称，包含冒号前的前缀。");
+            if(Fault!="" && !Regex.IsMatch(Fault??"",@"\AFAULT-DOMAIN-[123]\z")) return L.T("请检查故障域。");
+            if(Interval<60 || Interval>3600) return L.T("巡检间隔应为 60–3600 秒。");
+            if(Primary==null || Secondary==null || !Primary.Valid() || !Secondary.Valid()) return L.T("请输入标准 Flex 规格及有效的整数 OCPU、内存。");
+            if(Primary.Key()==Secondary.Key()) return L.T("主选和备选不能完全相同。");
             return null;
         }
     }
@@ -139,52 +142,52 @@ namespace CapacityWatch {
     internal static class Labels {
         public static string State(Capacity c) {
             switch(c) {
-                case Capacity.Available:return "有库存";
-                case Capacity.Empty:return "暂无库存";
-                case Capacity.Unsupported:return "不支持";
-                default:return "待确认";
+                case Capacity.Available:return L.T("有库存");
+                case Capacity.Empty:return L.T("暂无库存");
+                case Capacity.Unsupported:return L.T("不支持");
+                default:return L.T("待确认");
             }
         }
         public static string Error(Issue e) {
             switch(e) {
-                case Issue.None:return "报告完整";
-                case Issue.Missing:return "未找到可用报告";
-                case Issue.Invalid:return "报告格式有误";
-                case Issue.Partial:return "数据不完整";
-                case Issue.Stale:return "报告已过期";
-                case Issue.Clock:return "时间异常";
-                case Issue.Auth:return "认证失败";
-                case Issue.Forbidden:return "查询权限不足";
-                case Issue.Throttled:return "请求受限 · 429";
-                case Issue.Timeout:return "查询超时";
-                case Issue.Connection:return "网络连接异常";
-                case Issue.Configuration:return "配置需要检查";
-                case Issue.Scope:return "报告范围不符";
-                case Issue.Dependency:return "直连环境未就绪";
-                case Issue.Older:return "收到较旧报告";
-                case Issue.Disk:return "记录保存失败";
-                case Issue.Cooldown:return "等待重试";
-                case Issue.Cancelled:return "检查已取消";
-                case Issue.Busy:return "检查中";
-                case Issue.Protocol:return "未能验证响应";
-                default:return "服务暂不可用";
+                case Issue.None:return L.T("报告完整");
+                case Issue.Missing:return L.T("未找到可用报告");
+                case Issue.Invalid:return L.T("报告格式有误");
+                case Issue.Partial:return L.T("数据不完整");
+                case Issue.Stale:return L.T("报告已过期");
+                case Issue.Clock:return L.T("时间异常");
+                case Issue.Auth:return L.T("认证失败");
+                case Issue.Forbidden:return L.T("查询权限不足");
+                case Issue.Throttled:return L.T("请求受限 · 429");
+                case Issue.Timeout:return L.T("查询超时");
+                case Issue.Connection:return L.T("网络连接异常");
+                case Issue.Configuration:return L.T("配置需要检查");
+                case Issue.Scope:return L.T("报告范围不符");
+                case Issue.Dependency:return L.T("直连环境未就绪");
+                case Issue.Older:return L.T("收到较旧报告");
+                case Issue.Disk:return L.T("记录保存失败");
+                case Issue.Cooldown:return L.T("等待重试");
+                case Issue.Cancelled:return L.T("检查已取消");
+                case Issue.Busy:return L.T("检查中");
+                case Issue.Protocol:return L.T("未能验证响应");
+                default:return L.T("服务暂不可用");
             }
         }
         public static string Detail(Issue e) {
             switch(e) {
-                case Issue.Throttled:return "请等待重试，不将限流计作缺货。";
-                case Issue.Auth:case Issue.Forbidden:return "请核对配置与容量报告权限。直连已暂停。";
-                case Issue.Stale:return "上次结果已失效，请检查数据源是否仍在更新。";
-                case Issue.Older:return "时间早于已保存的报告，保留历史记录。";
-                case Issue.Partial:return "缺少有效行或出现矛盾，暂不发送补货提醒。";
-                case Issue.Clock:return "请检查系统时钟和报告时区。";
-                case Issue.Scope:return "请核对区域、可用域和目标规格。";
-                case Issue.Dependency:return "请选择装有指定 OCI SDK 的 Python 3.12 环境。";
-                case Issue.Disk:return "请检查本机存储空间，当前不发送提醒。";
-                case Issue.Configuration:return "检查本机 SDK 环境、配置名称与可用域。";
-                case Issue.Missing:case Issue.Invalid:return "请在连接设置中选择受支持的本地报告。";
-                case Issue.Timeout:case Issue.Connection:return "未获得最新结果，稍后重试。";
-                default:return "本轮无法确认库存，未将异常当作缺货。";
+                case Issue.Throttled:return L.T("请等待重试，不将限流计作缺货。");
+                case Issue.Auth:case Issue.Forbidden:return L.T("请核对配置与容量报告权限。直连已暂停。");
+                case Issue.Stale:return L.T("上次结果已失效，请检查数据源是否仍在更新。");
+                case Issue.Older:return L.T("时间早于已保存的报告，保留历史记录。");
+                case Issue.Partial:return L.T("缺少有效行或出现矛盾，暂不发送补货提醒。");
+                case Issue.Clock:return L.T("请检查系统时钟和报告时区。");
+                case Issue.Scope:return L.T("请核对区域、可用域和目标规格。");
+                case Issue.Dependency:return L.T("请选择装有指定 OCI SDK 的 Python 3.12 环境。");
+                case Issue.Disk:return L.T("请检查本机存储空间，当前不发送提醒。");
+                case Issue.Configuration:return L.T("检查本机 SDK 环境、配置名称与可用域。");
+                case Issue.Missing:case Issue.Invalid:return L.T("请在连接设置中选择受支持的本地报告。");
+                case Issue.Timeout:case Issue.Connection:return L.T("未获得最新结果，稍后重试。");
+                default:return L.T("本轮无法确认库存，未将异常当作缺货。");
             }
         }
     }
@@ -193,7 +196,25 @@ namespace CapacityWatch {
         public int Count {get;set;}
         public Reading() { Count=-1; }
         public Reading(Capacity status,int count=-1) { Status=status; Count=count; }
-        public string Summary() {return Status==Capacity.Available && Count>0 ? "有货 × "+Count : Labels.State(Status);}
+        public string Summary() {return Status==Capacity.Available && Count>0 ? L.T("有货 × ")+Count : Labels.State(Status);}
+    }
+    // Keep observed values in memory only. Resolve the language on the UI thread,
+    // including after the report expires or the user changes the display language.
+    internal sealed class ReportOrigin {
+        readonly bool? enabled;
+        readonly int attempts,interval;
+        readonly long lag;
+        public ReportOrigin(bool? enabled,int attempts,int interval,long lag) {
+            this.enabled=enabled;this.attempts=attempts;this.interval=interval;this.lag=lag;
+        }
+        public string Describe() {
+            var note=new List<string>();
+            if(enabled.HasValue)note.Add(enabled.Value?L.T("上游创建开关已开"):L.T("上游创建开关已关"));
+            if(attempts>=0)note.Add(L.T("上游登记 ")+attempts+(attempts==1?L.S(" 次"," attempt"):L.T(" 次")));
+            note.Add(L.T("上游周期 ")+interval+L.T(" 秒"));
+            if(lag>=0)note.Add(L.T("报告时差 ")+lag+L.T(" 秒"));
+            return String.Join("    ·    ",note);
+        }
     }
     internal sealed class Sample {
         public long Checked {get;set;}
@@ -208,7 +229,8 @@ namespace CapacityWatch {
         public Reading A {get;set;}
         public Reading B {get;set;}
         public int Alert {get;set;}
-        [ScriptIgnore] public string OriginNote {get;set;}
+        [ScriptIgnore] internal ReportOrigin Origin;
+        [ScriptIgnore] public string OriginNote {get{return Origin==null?null:Origin.Describe();}}
         public Sample() { A=new Reading();B=new Reading(); Region="";Id=""; }
         public static Sample Bad(Issue e,long now,string region="") {
             return new Sample{Checked=now,Received=now,Expires=now+60,Problem=e,Region=region};
@@ -228,15 +250,15 @@ namespace CapacityWatch {
             if(!IsExpired(now))return this;
             // Expiration removes the counts, not the identity of the observed report.
             return new Sample{Id=Id,Checked=Checked,Received=Received,Report=Report,Expires=Expires,Period=Period,Region=Region,
-                Problem=Report>now+30 || Received>now+30 ? Issue.Clock:Issue.Stale,OriginNote=OriginNote};
+                Problem=Report>now+30 || Received>now+30 ? Issue.Clock:Issue.Stale,Origin=Origin};
         }
         public string Headline() {
             if(Problem!=Issue.None) return Labels.Error(Problem);
-            if(Winner()==1) return "首选规格有货";
-            if(Winner()==2) return "备选规格有货";
-            if(Negative()) return "两档暂时无货";
-            if(B.Status==Capacity.Available) return "备选有货，首选不受支持";
-            return "存在不支持的规格";
+            if(Winner()==1) return L.T("首选规格有货");
+            if(Winner()==2) return L.T("备选规格有货");
+            if(Negative()) return L.T("两档暂时无货");
+            if(B.Status==Capacity.Available) return L.T("备选有货，首选不受支持");
+            return L.T("存在不支持的规格");
         }
     }
 }

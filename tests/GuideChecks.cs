@@ -15,13 +15,16 @@ namespace CapacityWatch {
         }
         static void ExampleAccount(Dashboard ui) {
             ui.Page(3);ui.SelectMode(2);
+            ui.Ui<TextBox>("PyInput").Text=@"C:\Apps\CapacityWatch\ocw-runtime\python.exe";
             ui.Ui<TextBox>("Profile").Text="EXAMPLE";
+            ui.Ui<TextBox>("RegionInput").Text="ap-tokyo-1";
             ui.ShowDiscovery(new Discovery("read"){
-                Domains=new[]{"TEST:AP-OSAKA-1-AD-1"},Home="match",Billing="classic_term",
+                Domains=new[]{"TEST:AP-TOKYO-1-AD-1"},Home="match",Billing="classic_term",
+                HomeRegion="ap-tokyo-1",Subscribed=new[]{"ap-tokyo-1","ap-singapore-1"},
                 Quota="measured",Cores=2,Memory=12
-            },new Settings {Mode=Modes.Cloud,Profile="EXAMPLE"});
-            ui.Ui<TextBlock>("DiscoveryMeta").Text="模拟数据  ·  未连接账户";
-            ui.Ui<TextBlock>("DiscoveryTitle").Text="演示  ·  1 个可用域";
+            },new Settings {Mode=Modes.Cloud,Region="ap-tokyo-1",Profile="EXAMPLE",Python=ui.Ui<TextBox>("PyInput").Text});
+            ui.Ui<TextBlock>("DiscoveryMeta").Text=L.S("模拟数据  ·  未连接账户","Sample  ·  No account access");
+            ui.Ui<TextBlock>("DiscoveryTitle").Text=L.S("演示  ·  1 个可用域","Demo  ·  1 AD");
             Pump();
         }
         static int GuideChecks() {
@@ -44,7 +47,8 @@ namespace CapacityWatch {
             Expect(Discovery.Validate(c,true)==null && c.Validate()!=null,"domain discovery allowed before domain input");
             Expect(Discovery.Validate(new Settings(),true)!=null,"no discovery in demo");
             var other=c.Clone();other.Region="ap-tokyo-1";
-            Expect(Discovery.Validate(other,true)!=null && Discovery.Validate(other,false)==null,"extra checks Osaka only");
+            Expect(Discovery.Validate(other,true)==null && Discovery.Validate(other,false)==null &&
+                Discovery.Query(other,true,nonce).Contains("\"home\""),"home check available outside Osaka");
             var wrong=c.Clone();wrong.Profile="bad\nprofile";
             Expect(Discovery.Validate(wrong,false)!=null,"malformed profile refused");
             wrong=c.Clone();wrong.Python=Path.Combine(temp,"bad.exe");
@@ -53,7 +57,8 @@ namespace CapacityWatch {
             Expect(query.Count==5 && Reports.Str(query,"kind")=="domains" && !query.ContainsKey("permit"),"guide has no action parameters");
             Expect(Discovery.Run(c,true,new CancellationToken(true)).Status=="cancelled","cancel before worker");
             Expect(Discovery.Run(new Settings(),false,CancellationToken.None).Status=="configuration","blocked before worker in demo");
-            var check=JsonInput.Parse<Fields>(Util.Json().Serialize(new{version=1,kind="osaka",nonce=nonce,
+            var check=JsonInput.Parse<Fields>(Util.Json().Serialize(new{version=1,kind="home",nonce=nonce,
+                home_region=c.Region,subscribed=new[]{c.Region},
                 region=c.Region,status="read",domains=new[]{domain},home="match",subscription="classic_term",
                 quota="measured",cores=2,memory=12}));
             Func<Fields,Discovery> read=f=>Discovery.Parse(Util.Json().Serialize(f),c,true,nonce);
@@ -90,6 +95,7 @@ namespace CapacityWatch {
             Expect(Discovery.Parse(json.PadRight(4097),c,true,nonce).Status=="invalid","oversize response");
             Expect(Discovery.Parse(json,c,false,nonce).Status=="invalid","osaka payload rejected for basic");
             var basic=new Fields(check);
+            basic.Remove("home_region");basic.Remove("subscribed");
             basic["kind"]="domains";basic["home"]=basic["quota"]=basic["subscription"]="skip";
             basic["cores"]=basic["memory"]=-1;
             var one=Discovery.Parse(Util.Json().Serialize(basic),c,false,nonce);
@@ -102,7 +108,7 @@ namespace CapacityWatch {
             Expect(read(two).QuotaLabel().Contains("均不足"),"zero cores limits");
             two["quota"]="used";
             Expect(read(two).QuotaLabel().Contains("已有用量"),"nonzero usage not eligible");
-            var failure=JsonInput.Parse<Fields>(Util.Json().Serialize(new{version=1,kind="osaka",nonce=nonce,region=c.Region,status="auth"}));
+            var failure=JsonInput.Parse<Fields>(Util.Json().Serialize(new{version=1,kind="home",nonce=nonce,region=c.Region,status="auth"}));
             Expect(read(failure).Status=="auth","safe SDK code");
             failure["raw"]="hidden";
             Expect(read(failure).Status=="invalid","error text cannot escape");
@@ -114,6 +120,9 @@ namespace CapacityWatch {
                 Expect(ui.Ui<StackPanel>("CloudForm").IsVisible && !ui.Run.Watching,"setup opens without querying");
                 Expect(!ui.Ui<Button>("Once").IsVisible && ui.Ui<Button>("SaveTop").IsVisible,"sticky save in editor");
                 Expect(ui.Ui<TextBlock>("DiscoveryText").Text.Contains("已用和剩余配额"),"guide discloses used and available quota");
+                // A portable build now prefills its interpreter. Exercise the
+                // original missing-interpreter case explicitly on both layouts.
+                ui.Ui<TextBox>("PyInput").Clear();
                 Press(ui,"ReadDomains");
                 Expect(ui.Ui<TextBlock>("DiscoveryText").Text.Contains("Python"),"missing Python prompts setup");
                 ui.Ui<TextBox>("PyInput").Text=c.Python;
@@ -131,7 +140,8 @@ namespace CapacityWatch {
                 ui.ShowDiscovery(one,c);
                 Expect(!ui.Ui<Grid>("EvidenceGrid").IsVisible && ui.Ui<DockPanel>("DomainPick").IsVisible,"basic does not show financial checklist");
                 ui.Ui<TextBox>("RegionInput").Text=other.Region;
-                Expect(!ui.Ui<Button>("OsakaCheck").IsEnabled && !ui.Ui<DockPanel>("DomainPick").IsVisible,"non Osaka invalidation");
+                Expect(ui.Ui<Button>("HomeCheck").IsEnabled && !ui.Ui<DockPanel>("DomainPick").IsVisible &&
+                    !ui.Ui<Grid>("EvidenceGrid").IsVisible,"non Osaka invalidation");
                 ui.ShowDiscovery(ok,c);
                 Expect(!ui.Ui<Grid>("EvidenceGrid").IsVisible,"late reply ignored");
                 ui.Ui<TextBox>("RegionInput").Text=c.Region;

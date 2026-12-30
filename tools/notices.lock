@@ -1,0 +1,14 @@
+1f256ecad192880510e84ad60474eab7589218784b9a50bc7ceee34c2b91f1d5  astral-sh-LICENSE  https://raw.githubusercontent.com/astral-sh/python-build-standalone/20261215/LICENSE
+1f38bbc7caacafd65169276d759c0d88c991b753b643ce35d0e45ea1971dd441  astral-sh-LICENSE.bzip2.txt  https://raw.githubusercontent.com/astral-sh/python-build-standalone/20261215/LICENSE.bzip2.txt
+86e61415828a8b5b06ec8d024e6f086ce155a8b85fd0c419c0ba4dc004e74fdd  astral-sh-LICENSE.cpython.txt  https://raw.githubusercontent.com/astral-sh/python-build-standalone/20261215/LICENSE.cpython.txt
+122f2c27000472a201d337b9b31f7eb2b52d091b02857061a8880371612d9534  astral-sh-LICENSE.expat.txt  https://raw.githubusercontent.com/astral-sh/python-build-standalone/20261215/LICENSE.expat.txt
+deaf3a42effb551a5b140fa9afefed183a27f1341c6d1bf430d106a5e6931fc0  astral-sh-LICENSE.libffi.txt  https://raw.githubusercontent.com/astral-sh/python-build-standalone/20261215/LICENSE.libffi.txt
+9a4062de0a2c388a98cf35a35d348b62fa97c838a71c3c28ee1a2d7d0a565b02  astral-sh-LICENSE.liblzma.txt  https://raw.githubusercontent.com/astral-sh/python-build-standalone/20261215/LICENSE.liblzma.txt
+669512af7219f58be03a398766d7c9da11a3b3df9d3f05cb74c5ceca25c8da3b  astral-sh-LICENSE.mpdecimal.txt  https://raw.githubusercontent.com/astral-sh/python-build-standalone/20261215/LICENSE.mpdecimal.txt
+7d5450cb2d142651b8afa315b5f238efc805dad827d91ba367d8516bc9d49e7a  astral-sh-LICENSE.openssl-3.txt  https://raw.githubusercontent.com/astral-sh/python-build-standalone/20261215/LICENSE.openssl-3.txt
+38bef3d28b24f145ea293bd3b6eb4b20396982abc8303128fb493986ea5bc719  astral-sh-LICENSE.sqlite.txt  https://raw.githubusercontent.com/astral-sh/python-build-standalone/20261215/LICENSE.sqlite.txt
+e32ff4e00d9d94930537635291da39e7e612703334bf6fde8c7f1686fe8a45a2  astral-sh-LICENSE.zlib.txt  https://raw.githubusercontent.com/astral-sh/python-build-standalone/20261215/LICENSE.zlib.txt
+6c9f0d975b41afaa34d22f55bb8986ce69e5cb7ad327cb2b28820cd425edf5ee  astral-sh-LICENSE.zlib-ng.txt  https://raw.githubusercontent.com/astral-sh/python-build-standalone/20261215/LICENSE.zlib-ng.txt
+8922f6a4bf38ae164a077bd7a294d690cb9e60826d1651d3b36cc7358379bf96  oracle-LICENSE.txt  https://raw.githubusercontent.com/oracle/oci-python-sdk/v2.195.1/LICENSE.txt
+8945c591a109fe6737e428d24fc27abf8feb6ff050b8065d76ee3be94768d8a8  oracle-NOTICE.txt  https://raw.githubusercontent.com/oracle/oci-python-sdk/v2.195.1/NOTICE.txt
+96fba056acb1dd701b6ed2b03eb1b966fce3f12a8dfc6781474e9ffb03c41cd5  oracle-THIRD_PARTY_LICENSES.txt  https://raw.githubusercontent.com/oracle/oci-python-sdk/v2.195.1/THIRD_PARTY_LICENSES.txt

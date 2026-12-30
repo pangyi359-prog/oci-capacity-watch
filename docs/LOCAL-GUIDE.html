@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; connect-src 'none'">
+<title>OCI Capacity Watch · 离线图解 / Offline guide</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f1f5fb;color:#172d4c;font:16px/1.7 'Segoe UI','Microsoft YaHei UI',sans-serif}
+a{color:#124eab;text-decoration-thickness:1px;text-underline-offset:4px}a:focus-visible,summary:focus-visible{outline:3px solid #dd8a15;outline-offset:4px}
+header{background:#122e58;color:white}header a{color:#e4f2ff}header>div,main,footer{max-width:1040px;margin:auto;padding:28px 5%}
+header>div{padding-bottom:39px}.id{font-size:14px;letter-spacing:.8px;color:#c6dcff;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font-size:clamp(27px,4vw,40px);line-height:1.28;margin:34px 0 10px}header p{margin:0;color:#d8e6fe;max-width:740px}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 22px}nav a{font-weight:600;background:white;border-radius:9px;padding:7px 13px;text-decoration:none;border:1px solid #d5e2f5}
+section,aside{background:white;border-radius:16px;border:1px solid #dce5f3;padding:clamp(16px,3vw,30px);margin:0 0 20px;scroll-margin:18px}
+h2,h3{line-height:1.35;margin:0 0 12px}h2{font-size:23px}h3{font-size:17px}p{margin:10px 0}
+.mark{display:block;text-transform:uppercase;letter-spacing:1.5px;font-size:13px;font-weight:700;color:#2554ad;margin:0 0 7px}
+ol,ul{padding-left:1.35em}li{margin-bottom:8px}figure{margin:18px 0 0}img{display:block;width:100%;max-width:100%;border-radius:9px;border:1px solid #d4dfed}
+figcaption,footer{font-size:14px;color:#445f82;margin-top:8px}
+.safe,.warn{border-radius:9px;padding:12px 16px;margin:14px 0 0}.safe{background:#def5ee;color:#085644}.warn{background:#fff2dc;color:#864507}
+code,kbd{font:95% Consolas,monospace;overflow-wrap:anywhere;background:#eef3fa;border-radius:4px;padding:2px 5px;color:#183c72}
+summary{cursor:pointer;padding:11px 0;font-weight:600;color:#174d9b}details+details{border-top:1px solid #dfebf7}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:12px}.cols>div{background:#f2f6fd;border-radius:11px;padding:15px}
+@media(max-width:660px){.cols{grid-template-columns:1fr}body{font-size:15px}nav a{font-size:14px;padding:6px 10px}}
+@media print{body{background:white;font-size:10pt}nav{display:none}header,header *{background:white;color:#122e58!important}img{max-height:40vh;object-fit:contain}figure,li{break-inside:avoid}section{break-inside:auto}}
+</style>
+</head>
+<body id="top">
+<header><div>
+<div class="id"><strong>OCI CAPACITY WATCH　/　0.8.0</strong><a href="#en" lang="en">English guide ↓</a></div>
+<h1>先看一轮库存，再决定要不要联网</h1>
+<p>Windows x64 · 图中均为模拟数据。这份说明可以离线阅读，没有脚本、登录框、上传或云端操作。</p>
+</div></header>
+<main>
+<nav aria-label="章节"><a href="#first">开始体验</a><a href="#files">已有监控</a><a href="#own">用自己的区域</a><a href="#health">看懂结果</a><a href="#bill">试算用量</a><a href="#practice">模拟有货</a><a href="#help">常见问题</a></nav>
+<section id="first"><span class="mark">01　/　Quick start</span><h2>先试演示，不需要账号</h2>
+<ol><li>先核对正式发布记录和 ZIP 摘要，解压后检查 EXE 的数字签名、发布者和时间戳。系统拦截或来源不明时请停止。评审包仅限内部测试。</li>
+<li>把整个便携包解压到新的本机目录。打开 <code>CapacityWatch.exe</code>。已经解压的版本可直接使用。别移动其中的单个文件。</li>
+<li>点击左下角「快速开始」，再选「打开演示」。如果你已有保存的设置且不想切换来源，可以只看本图解。</li>
+<li>把演示情形从两档无货切成首选有货，查看窗口内提示。切换成请求超时，观察诊断建议。关闭演示不会改变云端。</li></ol>
+<p class="safe">离线演示无需 OCI、GitHub、Windows 签名服务或信用卡。演示不会发送系统通知或执行真实申请。</p>
+<figure><img src="welcome.png" alt="快速开始的演示、本地文件和 OCI 直连三种来源"><figcaption>首次体验选演示，有现成文件选读取报告，只有本人已配置 OCI 的情况才适合直连。</figcaption></figure></section>
+<section id="files"><span class="mark">02　/　Local files</span><h2>已有监控时，先读原程序留下的文件</h2>
+<div class="cols"><div><h3>只想知道最近一轮</h3>在「读取本地报告」下点击「选择报告」，指定已有的兼容 <code>status.json</code>。保存后检查本机文件，不会要求上游程序刷新。</div><div><h3>想知道一共查了多少轮</h3>保存兼容的本地报告后，点「巡检记录 → 核对上游日志」，选择同一来源的 <code>checks.jsonl</code>。按 <kbd>F5</kbd> 重新读取，<kbd>Esc</kbd> 取消。</div></div>
+<p>如果容量能读到，但清单或用量查询失败，先看「运行概览」的橙色提醒。打开「24 小时」可核对两类失败计数。费用缺失或旧请求未核实时不要重复提交。统计口径详见本目录下的 <code>STABILITY.md</code>。</p>
+<p>图中的留存巡检是有记录的运行轮数，有货可选是有效的库存观察，登记创建尝试来自上游计数。三者分开看。核对窗口不会查询云端、改变计划任务或请求创建。</p>
+<figure><img src="follow.png" alt="本地报告模式下，核对上游日志与跟随日志更新并列"><figcaption>在「巡检记录」选择手动核对或跟随。图中为演示文件，不能据此判断真实库存。</figcaption></figure>
+<p><b>跟着原监控看结果</b>　在「巡检记录」选「跟随日志更新」。窗口每 15 秒检查本机文件变化。最小化暂停后续读取，关闭后原监控照常工作。核对失败先隐藏库存，最多重读三次。若遇历史替换，先查明文件是否归档。普通「核对上游日志」可以继续按 F5 更新。</p>
+<figure><img src="inspector.png" alt="模拟的本机日志核对窗口，分列留存轮次、有货次数和登记创建尝试"><figcaption>大日志先显示已读行数，核对完成后才显示结果。过期、缺页或写入中的内容都不应被解释为当前缺货。</figcaption></figure>
+<p><b>先看运行概览</b>。在统计数字下方核对本轮读取、两档费用凭据和旧请求。若清单重试，请等下一轮完整结果。对比更新时间、两档库存和已登记创建尝试。上方切到「7 天」或「30 天」，悬停查看每格数量。空格表示没留下记录。有货次数不能预测下次库存。按 <kbd>F5</kbd> 重新核对。</p>
+<figure><img src="quality.png" alt="模拟 30 天，712 次检查有 659 次可判读，5 次有货，53 次未确认"><figcaption>这份模拟数据里，两档都能判读的 659 次中有 5 次能选出一档。其余 53 次未确认，不计入缺货。长间隔可能来自退避、休眠或暂停。</figcaption></figure>
+<p class="warn">如果另一个程序已在看同一账户，请使用只读方式。不要再打开第二个创建器。不要向他人发送原始日志。</p></section>
+<section id="own"><span class="mark">03　/　Guided setup</span><h2>用自己的主区域，四步保存</h2>
+<p>需要本人已经获准使用的 OCI API 配置和运行环境。只看演示或本机文件可跳过这一步。先用便携版「离线自检」确认运行组件。</p>
+<ol><li><b>个人配置</b>　从「快速开始 → 分步设置连接」进入。填配置名，例如 <code>DEFAULT</code>。输入城市、代号或区域标识，选对结果后点击「填入区域」。一个城市可能有多个区域，以个人配置为准。</li>
+<li><b>可用域</b>　手填带前缀的完整可用域，或在确认范围后手动读取并填入。主区域初查会额外读取订阅和可能适用的计算配额。它不会查询当月全部计费记录。</li>
+<li><b>规格与提醒</b>　只看库存可自选支持的规格，或一键填入 A1 1 核 6 GB 和 1 核 2 GB。核对检查间隔，确认是否在桌面显示提醒。</li>
+<li><b>确认保存</b>　核对本机配置，完成保存。点击「立即检查」查询一次，或「开始监控」持续查询。真实查询有单独的确认框。需要停止时暂停监控或关闭窗口。</li></ol>
+<figure><img src="choose-region.png" alt="分步设置中按城市搜索东京，准备填入区域"><figcaption>示例名称和路径仅用于说明。目录包含 44 个区域，与账户订阅、实际库存和免费资格分开。</figcaption></figure>
+<p class="warn">程序不会要求你在这里输入云账号密码或私钥。主区域初查结果只在当前编辑页短时有效。换配置后重新核对。</p></section>
+<section id="health"><span class="mark">04　/　Diagnostics</span><h2>库存未知时，别当成缺货</h2>
+<p>从概览点「查看诊断」。演示标记指模拟数据。本地报告只读本机文件。直连模式显示配置的区域，授权费用还需另外核实。</p>
+<ul><li><b>请求限流</b>　等保护间隔结束，不反复点刷新。</li><li><b>身份异常或超时</b>　检查时间、网络、本人配置、主区域与授权范围。别为了解决查询失败给程序开放全部管理权限。</li>
+<li><b>保存未完成</b>　先检查本机存储和访问权限。不要删除提交记录来重试。</li></ul>
+<figure><img src="diagnostics.png" alt="诊断页的模拟样本、提醒与下一步建议"><figcaption>原有摘要统计近 24 小时最多 180 条明细。直连另有 24 小时、7 天和 30 天的滚动统计。完整上游日志请使用独立核对窗口。</figcaption></figure>
+<p>需要分享问题时，先展开最下方的诊断摘要。点击保存才会写入本机，使用文件管理器打开 <code>%LOCALAPPDATA%\OCI Capacity Watch\v2</code> 找到 <code>diagnosis-*.txt</code>。分享前再人工检查。</p></section>
+<section id="bill"><span class="mark">05　/　Usage planner</span><h2>同一台机器的两种选择</h2>
+<p>每次只考虑一台 1 OCPU 的 A1，配 50 GB 引导卷。填入本月其他机器已用和预计还会使用的 OCPU 小时、内存 GB 小时，以及同时存在的启动卷和块卷总量。确认没有才填 0。留空表示未知。</p>
+<figure><img src="planner.png" alt="示例中其他内存用量为 5000 GB 小时，两档用量对比"><figcaption>示例中，6 GB 档运行 744 小时再加 5,000 GB 小时，合计 9,464。2 GB 档则为 6,488。两档单独计算。这里没有读取真实账单。</figcaption></figure>
+<p>只看本月余下时段时，UTC 剩余小时向上取整。换月或离开此页清空试算。公共参考额度可能改变，计算不涵盖镜像授权、地址、网络、备份、磁盘性能或其他计费项目。</p>
+<p class="warn">额度试算不能证明零费用。未核实真实报价和历史请求时，只监控。</p></section>
+<section id="practice"><span class="mark">06　/　Dry run</span><h2>有货了，程序怎样选择</h2>
+<p>「自动创建 → 离线演练」可自选两次模拟库存结果，以及核验条件。两档结果都要明确。两次都选中 6 GB 才优先考虑 6 GB。只有两次都明确首选缺货且备选可用时才考虑 2 GB。中途换档、超时、限流、复查过期或重复都要等下一轮。</p>
+<figure><img src="practice.png" alt="演练两次明确首选无货且备选有货"><figcaption>演练只解释取舍。它不签发授权，不计入上游历史，也不会创建实例。</figcaption></figure>
+<details><summary>为什么有免费软件，还需要核价单？</summary><p>软件采用 MIT 许可证。Windows 代码签名帮助识别软件发布者。OCI 是独立的云服务，使用资源可能收费。程序要求独立核价人核对账户、两档配置明细与历史处置。看库存不需要核价单。</p></details>
+<details><summary>如果曾经提交过请求但现在查不到呢？</summary><p>保留原始回执和提交记录。需要能与原请求对应的明确终态与资源清单。404、查不到、列表为空不能单独证明上次失败。不要切换版本、账号或清空记录重试。</p></details>
+<p class="warn">自动创建和对外转发默认关闭。只有实际的核价、资格、预检和本次明确授权同时有效，才可能发出一笔真实请求。实际账单存在不确定性时请保持关闭。</p></section>
+<section id="help"><span class="mark">07　/　Troubleshooting</span><h2>常见问题</h2>
+<details><summary>提示缺少组件、程序包移动或错误码 14</summary><p>确认完整解压便携版，保持文件目录结构。内置 SDK 要求系统具备 Visual C++ v14 x64。若缺少，请依照组织规定由负责人确认。切勿从非官方站点下载 DLL。演示和文件查看仍可使用。</p></details>
+<details><summary>如何升级或退出</summary><p>主窗口使用同一 Windows 用户的本地偏好与单窗口锁。升级时解压到新目录，保留旧版和本机记录，切换版本后重新核对内置环境。关闭窗口会结束该窗口的查询，不会回收云资源、撤回请求或操作第三方监控。首次直连会升级该来源历史，0.7 无法再写入。请保留新版历史，不要删除 once 目录。</p></details>
+<details><summary>如何避免误发信息</summary><p>默认不用外部转发。不要共享连接页截图、日志、配置目录、核价单、密钥和邮件口令。演示仅在应用内提示。</p></details></section>
+<section id="en" lang="en"><span class="mark">EN　/　Offline field guide</span><h2>Explore before connecting</h2>
+<p>In local report history, choose <b>Follow log changes</b> to check the paired local files every 15 seconds while the inspector is visible. No cloud calls. If the earlier history changes, check for rotation before reopening.</p>
+<p>Windows x64 with .NET Framework 4.8. All screenshots use simulated data. This page works offline without scripts. Check the stable release, ZIP hash, publisher signature and timestamp. Do not use review builds. Stop if blocked. Keep Windows security enabled.</p>
+<ol><li>Verify your copy and extract the full portable ZIP to a new local folder. Open <code>CapacityWatch.exe</code>. Click English at the bottom left. Try Open demo to compare empty, available and unknown reports. No cloud account needed.</li>
+<li>Already monitoring? Use a compatible local status file. Pair it with the matching line log to review recorded attempts. Press F5 to refresh, Esc to cancel. Switch to 7 or 30 days for past sightings, gaps and errors. Using direct mode upgrades this source’s history. Keep the new data and never downgrade the history to retry. Do not run a second creator.</li>
+<li>For personal OCI use, run Check package, then Guided setup. Choose the region in your existing profile and the full AD for your account. Review the two targets and alerts. Saving alone does not start a query. Scanning another region never moves your home region.</li>
+<li>Check Diagnostics for stale reports, request limits and identity errors. The redacted text preview excludes file paths and cloud identifiers. Review it before sharing. Usage planner compares two mutually exclusive VM sizes. Blank fields stay unknown. No billing data is collected there.</li>
+<li>Try Auto-create → Dry run to compare two simulated checks. Both selections must agree. A 2 GB fallback requires two explicit 6 GB shortages. Uncertain results are a reason to wait.</li></ol>
+<figure><img src="welcome.en.png" alt="English quick start with offline demo and optional data sources"></figure>
+<p class="warn">Auto-create and forwarding start off. Software signing does not certify cloud cost. Preserve previous submission records. Stay in monitor-only mode when cost, history or ownership is unclear.</p></section>
+<a href="#top">返回顶部 ↑　Back to top</a>
+</main><footer>OCI Capacity Watch · Community software · MIT　/　Windows x64 · 0.8.0</footer>
+</body></html>

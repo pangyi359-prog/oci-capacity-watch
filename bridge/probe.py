@@ -2,14 +2,20 @@
 import configparser
 import contextlib
 import datetime as dt
+from decimal import Decimal, InvalidOperation
 import json
+import math
 import os
 from pathlib import Path
 import re
+import socket
 import sys
+from urllib.parse import urlsplit
 
 SDK_VERSION = "2.195.1"
+socket.has_ipv6 = False  # Do not probe a loopback listener on SDK import.
 os.environ["OCI_PYTHON_SDK_NO_SERVICE_IMPORTS"] = "1"
+os.environ["OCI_HEADER_PARSING_ERROR_MAX_RETRIES"] = "0"
 
 
 class Reject(Exception):
@@ -26,13 +32,33 @@ def request_id(value):
     return type(value) is str and re.fullmatch(r"[!-~]{1,300}", value) is not None and "," not in value
 
 
+def report_family(value):
+    """A conservative local replay key. Never use it to infer provider success."""
+    if not request_id(value) or not re.fullmatch(r"[A-Za-z0-9_.:-]+(?:/[A-Za-z0-9_.:-]+)*", value):
+        return None
+    return value.split("/", 1)[0].lower()
+
+
+def domain_matches(region, name, sdk=None):
+    if type(name) is not str or len(name) > 84:
+        return False
+    match = re.fullmatch(r"[A-Za-z0-9]+:([A-Z0-9-]+)-AD-[1-9][0-9]?", name)
+    if not match:
+        return False
+    if match[1] == region.upper() or region == "us-ashburn-1" and match[1] == "US-ASHBURN":
+        return True
+    # Legacy short AD names are still compared verbatim with OCI, not expanded into guessed IDs.
+    return bool(re.fullmatch("[A-Z]{3}", match[1]) and
+                (sdk is None or sdk.regions.REGIONS_SHORT_NAMES.get(match[1].lower()) == region))
+
+
 def validate(q):
     require(type(q) is dict and q.get("version") == 1)
     require(re.fullmatch("[0-9a-f]{32}", q["nonce"]))
     require(re.fullmatch("[A-Za-z0-9_.-]{1,64}", q["profile"]), "configuration")
     region = q["region"]
     require(re.fullmatch("[a-z]{2}-[a-z0-9-]{2,30}-[1-9][0-9]?", region), "configuration")
-    require(re.fullmatch("[A-Za-z0-9]+:" + re.escape(region.upper()) + "-AD-[1-9][0-9]?", q["domain"]), "scope")
+    require(domain_matches(region, q["domain"]), "scope")
     require(q["fd"] in ("", "FAULT-DOMAIN-1", "FAULT-DOMAIN-2", "FAULT-DOMAIN-3"))
     targets = q["targets"]
     require(isinstance(targets, list) and len(targets) == 2)
@@ -70,7 +96,7 @@ def project(q, cfg, response):
     report_time = data.time_created
     require(isinstance(report_time, dt.datetime) and report_time.utcoffset() is not None)
     ident = response.headers.get("opc-request-id")
-    require(request_id(ident))
+    require(report_family(ident) is not None)
     require(isinstance(data.shape_availabilities, list) and len(data.shape_availabilities) <= 2)
     table = {"FORMAL": [], "TEMP": []}
     for row in data.shape_availabilities:
@@ -93,13 +119,134 @@ def project(q, cfg, response):
                 capacity=dict(generated_at=report_time.isoformat(), request_id=ident, rows=table))
 
 
+def _unique(pairs):
+    result = {}
+    for key, value in pairs:
+        require(key not in result, "incomplete")
+        result[key] = value
+    return result
+
+
+def _wire_number(text):
+    # Reject underflow, overflow and extra digits that disappear on the
+    # round trip to the SDK's float (including a nonzero charge becoming 0).
+    n = float(text)
+    require(math.isfinite(n) and Decimal(str(n)) == Decimal(text), "incomplete")
+    return n
+
+
+def _fields(row, *, strings="", flags="", integers="", numbers=""):
+    require(type(row) is dict, "incomplete")
+    types = {key:allowed for names, allowed in (
+        (strings, (str,)), (flags, (bool,)), (integers, (int,)), (numbers, (int, float))
+    ) for key in names.split()}
+    def normalized(key):
+        return re.sub("[^a-z0-9]", "", key.lower())
+    names = {normalized(key) for key in types}
+    for key, value in row.items():
+        if normalized(key) in names:
+            require(key in types and (value is None or type(value) in types[key]), "incomplete")
+            if value is not None and key in ("startDate", "endDate", "timeCreated"):
+                require(re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}"
+                                     r"(?:\.[0-9]{1,6})?(?:Z|[+-][0-9]{2}:[0-9]{2})", value), "incomplete")
+                dt.datetime.fromisoformat(value)
+
+
+def _rows(items):
+    # The SDK iterates arbitrary containers for list responses. Even {} can
+    # otherwise be mistaken for proof that an inventory is empty.
+    require(type(items) is list and all(type(x) is dict for x in items), "incomplete")
+    return items
+
+
+def check_wire(response, method, path):
+    """Validate actual JSON before the pinned SDK can coerce scalar or list types.
+
+    Only examine fields used for a decision, never metadata or arbitrary tag names.
+    The model-level checks still enforce mandatory values and correlate the records.
+    """
+    if not 200 <= response.status_code < 300:
+        return  # keep normal OCI service-error mapping
+    try:
+        payload = response.content
+        require(type(payload) is bytes, "incomplete")
+        data = json.loads(payload.decode("utf-8"), object_pairs_hook=_unique,
+                          parse_float=_wire_number, parse_constant=_wire_number)
+    except (ValueError, OverflowError, InvalidOperation, RecursionError):
+        raise Reject("incomplete") from None
+    parts = path.split("/")
+    op = parts[-2] if parts[-1].startswith("ocid1.") else parts[-1]
+    common = "id compartmentId availabilityDomain lifecycleState "
+    if method == "GET" and op in ("availabilityDomains", "regionSubscriptions", "shapes",
+                                  "compartments", "instances", "bootVolumes", "volumes", "workRequests"):
+        for row in _rows(data):
+            _fields(row, strings=common+"name shape regionName regionKey status operationType",
+                    flags="isHomeRegion")
+        return
+    require(type(data) is dict, "incomplete")
+    if op in ("subscriptions", "assignedSubscriptions"):
+        for row in _rows(data.get("items")):
+            _fields(row, strings=common+"entityVersion serviceName classicSubscriptionId startDate endDate paymentModel",
+                    flags="isClassicSubscription")
+    elif op == "usage":
+        for row in _rows(data.get("items")):
+            _fields(row, strings="skuName skuPartNumber attributedCost attributedUsage overage overagesFlag tenantId",
+                    flags="isForecast", numbers="computedAmount computedQuantity unitPrice listRate discount")
+    elif op == "resourceAvailability":
+        _fields(data, integers="used available", numbers="fractionalUsage fractionalAvailability effectiveQuotaValue")
+    elif op == "computeCapacityReports":
+        _fields(data, strings=common+"timeCreated")
+        for row in _rows(data.get("shapeAvailabilities")):
+            _fields(row, strings="instanceShape faultDomain availabilityStatus", integers="availableCount")
+            _fields(row.get("instanceShapeConfig"), numbers="ocpus memoryInGBs")
+    elif op == "instances" and method == "POST":
+        _fields(data, strings=common+"shape displayName faultDomain imageId")
+        _fields(data.get("shapeConfig"), numbers="ocpus memoryInGBs")
+        _fields(data.get("freeformTags"), strings="ocw-order")
+        if data.get("sourceDetails") is not None:
+            _fields(data["sourceDetails"], strings="sourceType imageId",
+                    integers="bootVolumeSizeInGBs bootVolumeVpusPerGB")
+    else:
+        require(op in ("tenancies", "subnets", "networkSecurityGroups", "images"), "incomplete")
+        _fields(data, strings=common+"homeRegionKey vcnId displayName operatingSystem listingType",
+                flags="prohibitPublicIpOnVnic")
+
+
+def direct(client, host, *, post_path=None):
+    """One regional HTTPS origin. GET only unless one specific POST path is selected."""
+    session = client.base_client.session
+    session.trust_env = False
+    session.proxies = {}
+    session.verify = True
+    transport = session.send
+
+    def send(request, **options):
+        uri = urlsplit(request.url)
+        require(uri.scheme == "https" and uri.netloc == host and not uri.fragment
+                and session.trust_env is False and not session.proxies and not options.get("proxies")
+                and session.verify is True and options.get("verify", True) is True, "scope")
+        if post_path is None:
+            require(request.method == "GET" and not request.body, "scope")
+        else:
+            require(request.method == "POST" and uri.path == post_path, "scope")
+        options["allow_redirects"] = False
+        response = transport(request, **options)
+        require(not 300 <= response.status_code < 400, "scope")
+        check_wire(response, request.method, uri.path)
+        return response
+
+    session.send = send
+    return client
+
+
 def report(q, cfg, sdk):
     require(sdk.regions.REGION_REALMS.get(q["region"]) == "oc1", "configuration")
-    require(cfg.get("region") == q["region"], "scope")
+    require(cfg.get("region") == q["region"] and domain_matches(q["region"], q["domain"], sdk), "scope")
     no_retry = sdk.retry.NoneRetryStrategy()
     # Endpoint selection is tied to a registered commercial region, never a URL from user data.
-    endpoint = "https://iaas." + q["region"] + ".oraclecloud.com"
-    client = sdk.core.ComputeClient(cfg, timeout=(5, 15), retry_strategy=no_retry, service_endpoint=endpoint)
+    host = "iaas." + q["region"] + ".oraclecloud.com"
+    client = sdk.core.ComputeClient(cfg, timeout=(5, 15), retry_strategy=no_retry, service_endpoint="https://"+host)
+    direct(client, host, post_path="/20160918/computeCapacityReports")
     m = sdk.core.models
     shapes = [
         m.CreateCapacityReportShapeAvailabilityDetails(
@@ -116,17 +263,31 @@ def report(q, cfg, sdk):
 def service_error(exc):
     code = {401: "auth", 403: "forbidden", 404: "scope", 408: "timeout",
             429: "throttle", 504: "timeout", 400: "configuration"}.get(exc.status, "service")
-    headers = getattr(exc, "headers", None) or {}
-    wait = str(headers.get("retry-after", headers.get("Retry-After", "")))
-    if re.fullmatch(r"[0-9]{1,9}", wait):
-        seconds = int(wait)
-    else:
-        try:
-            from email.utils import parsedate_to_datetime
-            seconds = max(0, int((parsedate_to_datetime(wait) - dt.datetime.now(dt.timezone.utc)).total_seconds()) + 1)
-        except (ValueError, TypeError, OverflowError):
-            seconds = 0
-    return dict(error=code, retry_after=min(2147483647, seconds))
+    if exc.status in (401, 403, 404, 400):
+        return dict(error=code, retry_after=0)
+    # Missing guidance leaves the regular backoff in charge. An explicit but
+    # ambiguous wait suspends this direct session instead of shortening the wait.
+    try:
+        raw = getattr(exc, "headers", None)
+        found = [] if raw is None else [v for k,v in raw.items() if k.lower()=="retry-after"]
+        if not found:
+            return dict(error=code, retry_after=0)
+        if len(found)!=1 or type(found[0]) is not str or len(found[0])>96:
+            return dict(error="invalid")
+        wait=found[0].strip(" \t")
+        if re.fullmatch(r"[0-9]{1,10}",wait):
+            seconds=int(wait)
+        else:
+            from email.utils import parsedate_to_datetime, format_datetime
+            target=parsedate_to_datetime(wait)
+            if target.tzinfo is None or format_datetime(target,usegmt=True)!=wait:
+                return dict(error="invalid")
+            seconds=max(0,math.ceil((target-dt.datetime.now(dt.timezone.utc)).total_seconds()))
+        if seconds>2147483647:
+            return dict(error="invalid")
+        return dict(error=code, retry_after=seconds)
+    except (ValueError, TypeError, AttributeError, IndexError, OverflowError, OSError):
+        return dict(error="invalid")
 
 
 def execute(q):
