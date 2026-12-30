@@ -1,6 +1,6 @@
 # OCI Capacity Watch
 
-[English](README.en.md) · [第一次使用](docs/QUICKSTART.md) · [本版改动](docs/RELEASE.md) · [分发校验](docs/PORTABLE.md)
+[English](README.en.md) · [第一次使用](docs/QUICKSTART.md) · [本版改动](docs/RELEASE.md) · [分发校验](docs/PORTABLE.md) · [公开构建与签名政策 · Code signing policy](.github/ci/BUILD.md)
 
 Windows 桌面应用，帮你查看 Oracle Cloud 两档 Flex 规格的库存、对比多个区域、辨别查询失败和真实缺货。已有监控程序时也可以只读本地报告。
 

@@ -1,6 +1,6 @@
 # OCI Capacity Watch
 
-[中文](README.md) · [Windows guide](docs/QUICKSTART.md) · [Release notes](docs/RELEASE.md) · [Integrity checks](docs/PORTABLE.md)
+[中文](README.md) · [Windows guide](docs/QUICKSTART.md) · [Release notes](docs/RELEASE.md) · [Integrity checks](docs/PORTABLE.md) · [Public builds and Code signing policy](.github/ci/BUILD.md)
 
 A bilingual Windows x64 desktop monitor for two OCI Flex shapes. Compare up to four sources, see when a check is inconclusive and receive alerts when capacity changes. Works with .NET Framework 4.8.
 

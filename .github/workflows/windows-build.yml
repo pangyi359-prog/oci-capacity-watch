@@ -1,0 +1,66 @@
+name: Windows public build
+run-name: Verify Windows x64 · v0.8.0 source preview
+
+# Owner-operated build only. No push, schedule, PR, deployment, or signing.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ocw-manual-windows-build
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    name: Compile and verify the v0.8.0 source preview
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.repository == 'pangyi359-prog/oci-capacity-watch' &&
+      github.repository_id == '1513483361' &&
+      github.repository_owner_id == '279265777' &&
+      github.actor_id == '279265777' &&
+      github.event.repository.visibility == 'public' &&
+      github.ref == 'refs/heads/ci/verify-v0.8.0' &&
+      github.actor == github.repository_owner &&
+      github.triggering_actor == github.repository_owner
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - name: Require the standard GitHub-hosted environment
+        shell: pwsh
+        run: |
+          if ($env:RUNNER_ENVIRONMENT -ne 'github-hosted' -or $env:RUNNER_OS -ne 'Windows' -or $env:RUNNER_ARCH -ne 'X64') {
+            throw 'Expected a GitHub-hosted Windows x64 runner.'
+          }
+      - name: Check out the control script at the dispatch commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          path: control
+          persist-credentials: false
+          fetch-depth: 1
+          submodules: false
+          lfs: false
+      - name: Check out the reviewed source snapshot
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: 1b918c9b6fb87a44b7d97726a048854776c8296e
+          path: project
+          persist-credentials: false
+          fetch-depth: 1
+          submodules: false
+          lfs: false
+      - name: Compile the x64 app and verify all 1498 offline desktop checks
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $controller = git -C control rev-parse HEAD
+          if ($LASTEXITCODE -ne 0 -or $controller -cne $env:GITHUB_SHA) { throw 'Control checkout mismatch.' }
+          $parent = git -C control cat-file commit HEAD | Select-String '^parent [0-9a-f]{40}$'
+          if ($LASTEXITCODE -ne 0 -or @($parent).Count -ne 1 -or $parent.Line -cne 'parent 1b918c9b6fb87a44b7d97726a048854776c8296e') {
+            throw 'Unexpected source parent.'
+          }
+          $info = & ./control/.github/ci/verify-windows.ps1 -Source ./project -Scratch $env:RUNNER_TEMP
+          $info | Tee-Object -Append -FilePath $env:GITHUB_STEP_SUMMARY
