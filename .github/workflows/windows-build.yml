@@ -46,7 +46,7 @@ jobs:
       - name: Check out the reviewed source snapshot
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: 1b918c9b6fb87a44b7d97726a048854776c8296e
+          ref: 965f4cd54f1b3c3a384950a61218ddee67303efc
           path: project
           persist-credentials: false
           fetch-depth: 1
@@ -59,7 +59,7 @@ jobs:
           $controller = git -C control rev-parse HEAD
           if ($LASTEXITCODE -ne 0 -or $controller -cne $env:GITHUB_SHA) { throw 'Control checkout mismatch.' }
           $parent = git -C control cat-file commit HEAD | Select-String '^parent [0-9a-f]{40}$'
-          if ($LASTEXITCODE -ne 0 -or @($parent).Count -ne 1 -or $parent.Line -cne 'parent 1b918c9b6fb87a44b7d97726a048854776c8296e') {
+          if ($LASTEXITCODE -ne 0 -or @($parent).Count -ne 1 -or $parent.Line -cne 'parent 965f4cd54f1b3c3a384950a61218ddee67303efc') {
             throw 'Unexpected source parent.'
           }
           $info = & ./control/.github/ci/verify-windows.ps1 -Source ./project -Scratch $env:RUNNER_TEMP

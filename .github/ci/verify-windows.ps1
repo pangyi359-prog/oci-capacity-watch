@@ -6,8 +6,8 @@ param(
 )
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
-$expectedCommit = '1b918c9b6fb87a44b7d97726a048854776c8296e'
-$expectedTree = 'bc387c42fcad0402d8c5ff31882b4196e8f2cb41'
+$expectedCommit = '965f4cd54f1b3c3a384950a61218ddee67303efc'
+$expectedTree = '3e8a8201a21b635132e6531e1e075295f743fb82'
 $product = '0.8.0'
 $fileVersion = '0.8.0.8'
 $expectedCount = 1498
@@ -110,6 +110,60 @@ try {
     $stream.BaseStream.Position = $stream.ReadUInt32()
     if ($stream.ReadUInt32() -ne 0x4550 -or $stream.ReadUInt16() -ne 0x8664) { throw 'Expected an x64 PE file.' }
 } finally { $stream.Dispose() }
+# Read the actual RT_MANIFEST / CREATEPROCESS_MANIFEST_RESOURCE_ID entry as data.
+# The compiler for this single-language manifest emits one language under ID 1.
+function Assert-WindowsIdentity([string] $Image, [string] $Manifest) {
+    $version = [Reflection.AssemblyName]::GetAssemblyName($Image).Version.ToString()
+    $expected = [IO.File]::ReadAllBytes($Manifest)
+    if ($version -cne '0.8.0.0' -or [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($expected)) -cne
+        'A54B426DD2712DD0078FCADFAA14392B6A2C241EF2992CB18F2916ADE2296299') {
+        throw 'Unexpected assembly version or source manifest.'
+    }
+    $xml = [xml][Text.Encoding]::UTF8.GetString($expected)
+    if ($xml.assembly.assemblyIdentity.name -cne 'CapacityWatch.App' -or
+        $xml.assembly.assemblyIdentity.version -cne $version) {
+        throw 'Windows and managed assembly identities disagree.'
+    }
+    $file = [IO.File]::OpenRead($Image)
+    try {
+        $pe = [System.Reflection.PortableExecutable.PEReader]::new($file)
+        try {
+            $table = $pe.PEHeaders.PEHeader.ResourceTableDirectory
+            $data = [byte[]]$pe.GetSectionData($table.RelativeVirtualAddress).GetContent(0, $table.Size)
+            $dir = 0
+            foreach ($id in 24, 1, $null) {
+                $named = [BitConverter]::ToUInt16($data, $dir + 12)
+                $count = [BitConverter]::ToUInt16($data, $dir + 14)
+                $first = $dir + 16 + 8 * $named
+                if ($count -lt 1 -or $first + 8 * $count -gt $data.Length -or
+                    ($null -eq $id -and ($count -ne 1 -or $named -ne 0))) {
+                    throw 'Invalid Windows resource directory.'
+                }
+                $entry = $null
+                for ($n = 0; $n -lt $count; $n++) {
+                    $at = $first + 8 * $n
+                    if ($null -eq $id -or [BitConverter]::ToUInt32($data, $at) -eq $id) {
+                        if ($null -ne $entry) { throw 'Duplicate Windows manifest entry.' }
+                        $entry = [BitConverter]::ToUInt32($data, $at + 4)
+                    }
+                }
+                if ($null -eq $entry -or (($entry -ge 2147483648L) -ne ($null -ne $id))) {
+                    throw 'Missing or misdirected Windows manifest entry.'
+                }
+                $dir = $entry -band 0x7fffffff
+                if ($dir -gt $data.Length - 16) { throw 'Truncated Windows resource directory.' }
+            }
+            $rva = [BitConverter]::ToUInt32($data, $dir)
+            $size = [BitConverter]::ToUInt32($data, $dir + 4)
+            $offset = [long]$rva - $table.RelativeVirtualAddress
+            if ($size -ne $expected.Length -or $offset -lt 0 -or $offset + $size -gt $data.Length -or
+                [Convert]::ToBase64String($data, $offset, $size) -cne [Convert]::ToBase64String($expected)) {
+                throw 'Embedded Windows manifest does not match the reviewed source.'
+            }
+        } finally { $pe.Dispose() }
+    } finally { $file.Dispose() }
+}
+Assert-WindowsIdentity -Image $app.FullName -Manifest (Join-Path $root 'app.manifest')
 # Print only the verified, static test labels to the job log. Never pass them to the
 # step-summary file. Prefixing and the character allowlist prevent workflow commands.
 for ($i = 0; $i -lt $cases.Count; $i++) {
@@ -120,6 +174,7 @@ $exeHash = (Get-FileHash -LiteralPath $app.FullName -Algorithm SHA256).Hash
     '## OCI Capacity Watch · v0.8.0 source preview · Windows x64'
     ''
     "- Product version $product"
+    '- Embedded Windows manifest version 0.8.0.0 matches the managed assembly and reviewed manifest'
     "- Application commit $expectedCommit"
     "- Application tree $expectedTree"
     "- Desktop checks $expectedCount passed, 0 skipped"

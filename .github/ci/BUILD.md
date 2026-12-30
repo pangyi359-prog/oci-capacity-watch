@@ -1,10 +1,12 @@
 # OCI Capacity Watch 0.8.0 · Windows source preview
 
-[Build history](https://github.com/pangyi359-prog/oci-capacity-watch/actions/workflows/windows-build.yml) · [Application snapshot](https://github.com/pangyi359-prog/oci-capacity-watch/tree/1b918c9b6fb87a44b7d97726a048854776c8296e) · [Published releases](https://github.com/pangyi359-prog/oci-capacity-watch/releases)
+[Build history](https://github.com/pangyi359-prog/oci-capacity-watch/actions/workflows/windows-build.yml) · [Application snapshot](https://github.com/pangyi359-prog/oci-capacity-watch/tree/965f4cd54f1b3c3a384950a61218ddee67303efc) · [Published releases](https://github.com/pangyi359-prog/oci-capacity-watch/releases)
 
 The owner can run this verification manually on the `ci/verify-v0.8.0` branch. No installer or executable is distributed from this branch. The default branch still checks the published 0.6.0 beta. Check the branch and application commit before using a result.
 
 The run header shows the workflow revision. Its single parent is the exact application revision compiled in a separate directory. Read the summary for the application commit, tree, version, test hashes and temporary executable digest. The compiler may emit different timestamps or module identifiers on a new build.
+
+The Windows manifest now uses the managed assembly version 0.8.0.0. The verification step reads the embedded manifest (resource type 24, ID 1) directly from the compiled file and checks it against the reviewed source. The product version is 0.8.0 and the file version is 0.8.0.8.
 
 ## What gets tested
 
@@ -34,7 +36,7 @@ Local demonstration and local report viewing require no user credentials. Direct
 
 ## 中文说明
 
-这是 v0.8.0 的源码预览分支。查看构建记录时，请核对分支和作业摘要中的应用提交。运行标题显示的是工作流提交。它的唯一父提交是被测应用源码。默认分支仍验证已发布的旧版 Beta。
+这是 v0.8.0 的源码预览分支。构建会核对 Windows 程序内嵌的清单和源文件，确认其版本与程序集版本 0.8.0.0 相同。产品版本为 0.8.0，文件版本为 0.8.0.8。查看构建记录时，请核对分支和作业摘要中的应用提交。运行标题显示的是工作流提交。它的唯一父提交是被测应用源码。默认分支仍验证已发布的旧版 Beta。
 
 维护者可以手动运行 1,498 项离线桌面检查。程序使用临时目录和模拟数据，按顺序核对测试清单及全部输出，成功后在日志中逐项列出。构建不使用 OCI 账号，不执行真实创建，不上传未签名程序，也不自动签名或发布。
 
