@@ -1,6 +1,6 @@
 # OCI Capacity Watch
 
-[中文说明](README.md) · [中文上手指南](docs/QUICKSTART.md) · [Release notes](docs/RELEASE.md)
+[中文说明](README.md) · [中文上手指南](docs/QUICKSTART.md) · [Release notes](docs/RELEASE.md) · [Public builds and Code signing policy](.github/ci/BUILD.md)
 
 A small, independent Windows desktop app for comparing two OCI Flex configurations, watching availability over time and getting local alerts. Windows x64, .NET Framework 4.8, Simplified Chinese interface. MIT license. No affiliation with Oracle.
 
