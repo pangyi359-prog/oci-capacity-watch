@@ -1,6 +1,6 @@
 # OCI Capacity Watch
 
-[English](README.en.md) · [三分钟上手](docs/QUICKSTART.md) · [版本说明](docs/RELEASE.md)
+[English](README.en.md) · [三分钟上手](docs/QUICKSTART.md) · [版本说明](docs/RELEASE.md) · [公开构建与签名政策](.github/ci/BUILD.md)
 
 Windows 桌面容量监控器。把两档 OCI Flex 规格放在一起看，有可选库存时发出本机提醒，清楚区分缺货、限流和数据过期。
 
